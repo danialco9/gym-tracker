@@ -108,7 +108,8 @@ function Today({ day }: { day: PlanDay }) {
         className={cn(buttonVariants({ size: 'sm' }), 'shrink-0')}
       >
         <PlayIcon />
-        Empezar
+        {/* Screen readers (and search engines) hear what starts, not just "Empezar". */}
+        Empezar <span className="sr-only">{routine?.name ?? 'entreno libre'}</span>
       </Link>
     </div>
   )
