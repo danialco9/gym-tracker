@@ -53,6 +53,7 @@ export function RestBar({
   return (
     <section
       aria-label="Descanso"
+      data-rest-bar
       className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 px-2 pb-2 lg:bottom-4 lg:left-64"
     >
       <div className="bg-card ring-foreground/10 mx-auto max-w-2xl space-y-2 rounded-2xl p-3 shadow-lg ring-1">

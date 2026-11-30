@@ -63,7 +63,11 @@ function TabsContent({ className, ...props }: TabsPrimitive.Panel.Props) {
   return (
     <TabsPrimitive.Panel
       data-slot="tabs-content"
-      className={cn('flex-1 text-sm outline-none', className)}
+      // The panel takes focus when it holds nothing focusable: show it, like every other control.
+      className={cn(
+        'focus-visible:ring-ring/50 flex-1 rounded-lg text-sm outline-none focus-visible:ring-3',
+        className,
+      )}
       {...props}
     />
   )
