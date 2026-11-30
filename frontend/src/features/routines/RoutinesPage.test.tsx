@@ -117,13 +117,15 @@ describe('Routines', () => {
     await user.type(squatCard.getByLabelText('Serie 3: RIR (reps en reserva)'), '1')
 
     // The squat and the press, in a superset: one toggle between them, none after the last.
+    // Named by what it shows first, then the two exercises.
     const superset = screen.getByRole('button', {
-      name: 'Superserie de Sentadilla con barra con Prensa de piernas',
+      name: 'Unir en superserie: Sentadilla con barra y Prensa de piernas',
     })
     expect(superset).toHaveAttribute('aria-pressed', 'false')
     await user.click(superset)
     expect(superset).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getAllByRole('button', { name: /^Superserie de/ })).toHaveLength(1)
+    expect(superset).toHaveAccessibleName('Superserie: Sentadilla con barra y Prensa de piernas')
+    expect(screen.getAllByRole('button', { name: /superserie: /i })).toHaveLength(1)
 
     await user.click(screen.getByRole('button', { name: 'Guardar rutina' }))
 
