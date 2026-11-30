@@ -118,7 +118,23 @@ describe('Week plan on the home screen', () => {
         .getByText(/Hoy toca/)
         .closest('p'),
     ).toHaveTextContent('Hoy toca Torso · 6 ejercicios')
-    expect(within(week).getByRole('link', { name: 'Empezar' })).toHaveAttribute('href', '/entrenar?rutina=3')
+    expect(within(week).getByRole('link', { name: 'Empezar Torso' })).toHaveAttribute(
+      'href',
+      '/entrenar?rutina=3',
+    )
+  })
+
+  it('names a free day in the start link', async () => {
+    showHome({
+      ...WEEK,
+      days: WEEK.days.map((day) =>
+        day.on_date === WEEK.today ? { ...rest(day.on_date), kind: 'free' } : day,
+      ),
+    })
+    expect(await screen.findByRole('link', { name: 'Empezar entreno libre' })).toHaveAttribute(
+      'href',
+      '/entrenar',
+    )
   })
 
   it('says so when today is a rest day or already trained', async () => {
@@ -136,7 +152,8 @@ describe('Week plan on the home screen', () => {
       'href',
       '/semana',
     )
-    expect(screen.queryByRole('link', { name: 'Empezar' })).not.toBeInTheDocument()
+    const week = screen.getByRole('region', { name: 'Tu semana' })
+    expect(within(week).queryByRole('link', { name: /^Empezar/ })).not.toBeInTheDocument()
   })
 
   it('moves to the next week and back', async () => {
@@ -209,7 +226,7 @@ describe('Week plan on the home screen', () => {
   it('starts today’s routine from its plan', async () => {
     const { user, router } = showHome()
 
-    await user.click(await screen.findByRole('link', { name: 'Empezar' }))
+    await user.click(await screen.findByRole('link', { name: 'Empezar Torso' }))
 
     expect(router.state.location.search).toBe('?rutina=3')
     expect(await screen.findByRole('heading', { name: 'Torso' })).toBeInTheDocument()
