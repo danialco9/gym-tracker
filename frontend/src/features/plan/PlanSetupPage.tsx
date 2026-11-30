@@ -197,7 +197,10 @@ export function PlanSetupPage() {
       )}
 
       {/* Above the bottom navigation, so it stays in reach however long the preview gets. */}
-      <div className="bg-background/95 fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 border-t px-4 py-3 backdrop-blur lg:sticky lg:bottom-0 lg:-mx-2 lg:px-2">
+      <div
+        data-action-bar
+        className="bg-background/95 fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 border-t px-4 py-3 backdrop-blur lg:sticky lg:bottom-0 lg:-mx-2 lg:px-2"
+      >
         <Button
           size="lg"
           className="mx-auto flex h-14 w-full max-w-2xl text-base font-semibold"

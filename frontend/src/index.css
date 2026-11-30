@@ -104,6 +104,23 @@
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
   }
+  /* Keyboard focus never lands under a fixed bar (WCAG 2.4.11): the page scrolls the focused
+     control clear of the workout's sticky header and, on phones, of the bottom navigation plus
+     the action bar or rest timer above it. Each value is the bar's height and a little room. */
+  html:has([data-sticky-header]) {
+    scroll-padding-top: 6.5rem;
+  }
+  @media (width < 64rem) {
+    html {
+      scroll-padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+    }
+    html:has([data-action-bar]) {
+      scroll-padding-bottom: calc(9.5rem + env(safe-area-inset-bottom));
+    }
+    html:has([data-rest-bar]) {
+      scroll-padding-bottom: calc(12.5rem + env(safe-area-inset-bottom));
+    }
+  }
   body {
     @apply bg-background text-foreground antialiased;
   }

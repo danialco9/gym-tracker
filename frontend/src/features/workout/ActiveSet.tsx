@@ -101,7 +101,7 @@ export function ActiveSet({
           size="sm"
           className="text-muted-foreground -ml-1 h-8"
           aria-expanded={false}
-          aria-label="Anotar cuántas reps te quedaban"
+          aria-label="Reps en reserva: anota cuántas te quedaban"
           onClick={() => setRpeOpen(true)}
         >
           <PlusIcon />
@@ -145,7 +145,7 @@ export function ActiveSet({
             <ArrowLeftIcon />
           </Button>
         )}
-        <Button size="lg" className="h-12 flex-1 text-base" aria-label={`Completar ${name}`} onClick={onDone}>
+        <Button size="lg" className="h-12 flex-1 text-base" aria-label={`Hecho, ${name}`} onClick={onDone}>
           <CheckIcon />
           Hecho
         </Button>
@@ -192,7 +192,7 @@ function LastTimeLine({
           variant="outline"
           size="sm"
           className="h-7 shrink-0"
-          aria-label={`Supéralo con ${last.reps + 1} reps a ${formatDecimal(last.weight_kg)} kg`}
+          aria-label={`Supéralo: ${last.reps + 1} reps a ${formatDecimal(last.weight_kg)} kg`}
           onClick={() => onBeat({ weightKg: last.weight_kg, reps: last.reps + 1 })}
         >
           Supéralo: {last.reps + 1} reps

@@ -72,7 +72,7 @@ describe('WorkoutPage', () => {
     await user.click(screen.getByRole('button', { name: 'Aumentar peso (kg)' }))
     await user.click(screen.getByRole('button', { name: 'Aumentar peso (kg)' }))
     await user.click(screen.getByRole('button', { name: /Añadir serie/ }))
-    await user.click(screen.getByRole('button', { name: 'Completar serie 1' }))
+    await user.click(screen.getByRole('button', { name: 'Hecho, serie 1' }))
 
     expect(screen.getByRole('timer')).toHaveTextContent(/Descanso/)
 
@@ -113,7 +113,7 @@ describe('WorkoutPage', () => {
     // The whole last session under the title would only repeat it.
     expect(screen.queryByText(/Última vez \(/)).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Supéralo con 13 reps a 110 kg' }))
+    await user.click(screen.getByRole('button', { name: 'Supéralo: 13 reps a 110 kg' }))
 
     expect(screen.getByText(fullText('Superas la última vez (110 kg × 12)'))).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Supéralo/ })).not.toBeInTheDocument()
@@ -167,7 +167,7 @@ describe('WorkoutPage', () => {
 
     // The workout opens prefilled: one open set per exercise, the rest waiting their turn.
     expect(await screen.findByRole('heading', { name: 'Entreno libre' })).toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: 'Completar serie 1' })).toHaveLength(2)
+    expect(screen.getAllByRole('button', { name: 'Hecho, serie 1' })).toHaveLength(2)
   })
 
   it('opens one set at a time and lets the previous one be corrected', async () => {
@@ -186,25 +186,25 @@ describe('WorkoutPage', () => {
     await user.click(await screen.findByRole('button', { name: /Añadir serie/ }))
 
     // Only the first set has controls; the second one waits its turn.
-    expect(screen.getByRole('button', { name: 'Completar serie 1' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Completar serie 2' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Hecho, serie 1' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Hecho, serie 2' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Corregir la serie anterior' })).not.toBeInTheDocument()
 
     // The effort is optional, so it stays folded until asked for.
     expect(screen.queryByRole('button', { name: 'Me quedaban 2 reps' })).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Anotar cuántas reps te quedaban' }))
+    await user.click(screen.getByRole('button', { name: 'Reps en reserva: anota cuántas te quedaban' }))
     await user.click(screen.getByRole('button', { name: 'Me quedaban 2 reps' }))
-    await user.click(screen.getByRole('button', { name: 'Completar serie 1' }))
+    await user.click(screen.getByRole('button', { name: 'Hecho, serie 1' }))
 
     // Set 1 collapses to a summary line and set 2 takes over.
-    expect(screen.getByRole('button', { name: 'Completar serie 2' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Hecho, serie 2' })).toBeInTheDocument()
     expect(
       screen.getByRole('button', { name: 'Corregir serie 1: 0 kg por 10 repeticiones' }),
     ).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Corregir la serie anterior' }))
 
-    expect(screen.getByRole('button', { name: 'Completar serie 1' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Hecho, serie 1' })).toBeInTheDocument()
     // Stored as RPE 8 underneath, shown back as 2 reps left.
     expect(screen.getByRole('button', { name: 'Me quedaban 2 reps' })).toHaveAttribute('aria-pressed', 'true')
   })

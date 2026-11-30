@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 import { DaySheet } from './DaySheet'
 import { describeDay } from './describe-day'
 import { useWeekPlan } from './queries'
-import { addDays, dayOfMonth, formatLongDay, formatWeekRange, WEEKDAY_LETTERS, weekdayOf } from './week-dates'
+import { addDays, dayOfMonth, formatWeekRange, WEEKDAY_LETTERS, WEEKDAY_NAMES, weekdayOf } from './week-dates'
 
 /** The day in a few letters, for a column a seventh of a phone wide. */
 function shortLabel(day: PlanDay): string {
@@ -20,17 +20,30 @@ function shortLabel(day: PlanDay): string {
   return day.routine?.name ?? '—'
 }
 
-function DayCell({ day, isToday, onOpen }: { day: PlanDay; isToday: boolean; onOpen: () => void }) {
-  const weekday = WEEKDAY_LETTERS[weekdayOf(day.on_date)]
-  const label = [
-    formatLongDay(day.on_date),
-    describeDay(day),
+/**
+ * The cell's name, in the order the cell shows it, so voice control finds it by what you see
+ * (WCAG 2.5.3): "Jueves 12, Torso, hoy", "Lunes 9, Hecho, Torso", "Miércoles 11, Libre, Entreno
+ * libre". The weekday is spelled out instead of its letter, which no one would say.
+ */
+function dayCellLabel(day: PlanDay, isToday: boolean): string {
+  const weekday = WEEKDAY_NAMES[weekdayOf(day.on_date)]
+  const shown = day.trained ? 'Hecho' : shortLabel(day)
+  const described = describeDay(day)
+  return [
+    `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)} ${dayOfMonth(day.on_date)}`,
+    // The dash of a rest day is not a word: say it instead.
+    shown !== '—' && shown,
+    described !== shown && described,
     day.changed && 'cambiado solo este día',
-    day.trained && 'entrenado',
     isToday && 'hoy',
   ]
     .filter(Boolean)
     .join(', ')
+}
+
+function DayCell({ day, isToday, onOpen }: { day: PlanDay; isToday: boolean; onOpen: () => void }) {
+  const weekday = WEEKDAY_LETTERS[weekdayOf(day.on_date)]
+  const label = dayCellLabel(day, isToday)
   return (
     <li className="min-w-0">
       <button
@@ -108,7 +121,8 @@ function Today({ day }: { day: PlanDay }) {
         className={cn(buttonVariants({ size: 'sm' }), 'shrink-0')}
       >
         <PlayIcon />
-        Empezar
+        {/* Screen readers (and search engines) hear what starts, not just "Empezar". */}
+        Empezar <span className="sr-only">{routine?.name ?? 'entreno libre'}</span>
       </Link>
     </div>
   )
