@@ -265,7 +265,7 @@ describe("Today's plan", () => {
     expect(screen.getByText('Calentamiento')).toBeInTheDocument()
     expect((screen.getAllByRole('textbox', { name: 'Peso (kg)' })[0] as HTMLInputElement).value).toBe('25')
 
-    await user.click(screen.getAllByRole('button', { name: 'Completar calentamiento' })[0])
+    await user.click(screen.getAllByRole('button', { name: 'Hecho, calentamiento' })[0])
 
     expect(screen.getByRole('timer')).toHaveTextContent('1:00')
     expect(screen.getByRole('region', { name: 'Descanso' })).toHaveTextContent(
@@ -322,7 +322,7 @@ describe("Today's plan", () => {
     expect(screen.getByText('Superserie con Sentadilla con barra')).toBeInTheDocument()
 
     // The squat's first set: straight on to the curl, no rest.
-    const [squatDone, curlDone] = screen.getAllByRole('button', { name: 'Completar serie 1' })
+    const [squatDone, curlDone] = screen.getAllByRole('button', { name: 'Hecho, serie 1' })
     await user.click(squatDone)
     expect(screen.queryByRole('timer')).not.toBeInTheDocument()
 

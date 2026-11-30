@@ -47,7 +47,7 @@ test("picks a goal, follows today's plan for a routine and starts a streak", asy
   const rest = page.getByRole('region', { name: 'Descanso' })
   for (const warmup of ['25', '35', '47,5']) {
     await expect(page.getByRole('textbox', { name: 'Peso (kg)', exact: true })).toHaveValue(warmup)
-    await page.getByRole('button', { name: 'Completar calentamiento' }).click()
+    await page.getByRole('button', { name: 'Hecho, calentamiento' }).click()
     await expect(rest.getByRole('timer')).toHaveText(/Descanso (1:00|0:59|0:58)$/)
     await rest.getByRole('button', { name: 'Saltar descanso' }).click()
   }
@@ -55,13 +55,13 @@ test("picks a goal, follows today's plan for a routine and starts a streak", asy
   // The routine's targets prefill the working sets; after the first one the rest bar counts down as
   // long as the goal asks for.
   await expect(page.getByRole('textbox', { name: 'Peso (kg)', exact: true })).toHaveValue('60')
-  await page.getByRole('button', { name: 'Completar serie 1' }).click()
+  await page.getByRole('button', { name: 'Hecho, serie 1' }).click()
   await expect(rest.getByRole('timer')).toHaveText(/Descanso (2:00|1:59|1:58)$/)
   await rest.getByRole('button', { name: 'Saltar descanso' }).click()
   await expect(rest).toBeHidden()
 
   // No rest after the last set of the workout: it is time to save.
-  await page.getByRole('button', { name: 'Completar serie 2' }).click()
+  await page.getByRole('button', { name: 'Hecho, serie 2' }).click()
   await expect(page.getByRole('region', { name: 'Descanso' })).toBeHidden()
   await page.getByRole('button', { name: 'Terminar y guardar' }).click()
 

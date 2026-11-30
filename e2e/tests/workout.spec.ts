@@ -14,16 +14,16 @@ test('logs a free workout set by set and finds it on the home page afterwards', 
   // One set at a time: fill the open set in, press "Hecho", and the next one opens.
   await page.getByRole('textbox', { name: 'Peso (kg)', exact: true }).fill('80')
   await page.getByRole('textbox', { name: 'Reps', exact: true }).fill('5')
-  await page.getByRole('button', { name: 'Anotar cuántas reps te quedaban' }).click()
+  await page.getByRole('button', { name: 'Reps en reserva: anota cuántas te quedaban' }).click()
   await page.getByRole('button', { name: 'Me quedaban 2 reps', exact: true }).click()
-  await page.getByRole('button', { name: 'Completar serie 1' }).click()
+  await page.getByRole('button', { name: 'Hecho, serie 1' }).click()
 
   await expect(page.getByText('1 de 1 serie')).toBeVisible()
 
   await page.getByRole('button', { name: 'Añadir serie' }).click()
   // The new set carries the previous one's numbers over, which is the point of the button.
   await expect(page.getByRole('textbox', { name: 'Peso (kg)', exact: true })).toHaveValue('80')
-  await page.getByRole('button', { name: 'Completar serie 2' }).click()
+  await page.getByRole('button', { name: 'Hecho, serie 2' }).click()
 
   await expect(page.getByText('2 de 2 series')).toBeVisible()
 
