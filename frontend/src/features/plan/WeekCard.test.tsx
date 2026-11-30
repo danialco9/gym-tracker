@@ -89,9 +89,7 @@ describe('Week plan on the home screen', () => {
     expect(within(week).getByRole('status', { name: 'Cargando tu semana' })).toBeInTheDocument()
 
     release()
-    expect(
-      await within(week).findByRole('button', { name: 'Jueves, 12 de noviembre, Torso, hoy' }),
-    ).toBeInTheDocument()
+    expect(await within(week).findByRole('button', { name: 'Jueves 12, Torso, hoy' })).toBeInTheDocument()
     expect(within(week).queryByRole('status', { name: 'Cargando tu semana' })).not.toBeInTheDocument()
   })
 
@@ -100,19 +98,19 @@ describe('Week plan on the home screen', () => {
 
     const week = await screen.findByRole('region', { name: 'Tu semana' })
     const trained = await within(week).findByRole('button', {
-      name: 'Lunes, 9 de noviembre, Torso, entrenado',
+      name: 'Lunes 9, Hecho, Torso',
     })
     // A trained day reads as done instead of naming the routine.
     expect(trained).toHaveTextContent('Hecho')
     expect(trained).not.toHaveTextContent('Torso')
+    // A rest day shows a dash, so its name says the word.
+    expect(within(week).getByRole('button', { name: 'Martes 10, Descanso' })).toBeInTheDocument()
     expect(
       within(week).getByRole('button', {
-        name: 'Miércoles, 11 de noviembre, Entreno libre, cambiado solo este día',
+        name: 'Miércoles 11, Libre, Entreno libre, cambiado solo este día',
       }),
     ).toBeInTheDocument()
-    expect(
-      within(week).getByRole('button', { name: 'Jueves, 12 de noviembre, Torso, hoy' }),
-    ).toBeInTheDocument()
+    expect(within(week).getByRole('button', { name: 'Jueves 12, Torso, hoy' })).toBeInTheDocument()
     expect(
       within(week)
         .getByText(/Hoy toca/)
@@ -175,7 +173,7 @@ describe('Week plan on the home screen', () => {
   it('changes a single date', async () => {
     const { user, calls } = showHome(WEEK, { 'PUT /plan/changes/2026-11-12': { body: WEEK } })
 
-    await user.click(await screen.findByRole('button', { name: /Jueves, 12 de noviembre/ }))
+    await user.click(await screen.findByRole('button', { name: /^Jueves 12,/ }))
     await user.click(await screen.findByRole('button', { name: 'Descanso' }))
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
 
@@ -189,7 +187,7 @@ describe('Week plan on the home screen', () => {
   it('changes a weekday for every week, keeping the others', async () => {
     const { user, calls } = showHome(WEEK, { 'PUT /plan/days': { body: [] } })
 
-    await user.click(await screen.findByRole('button', { name: /Viernes, 13 de noviembre/ }))
+    await user.click(await screen.findByRole('button', { name: /^Viernes 13,/ }))
     await user.click(await screen.findByRole('button', { name: 'Pierna' }))
     await user.click(screen.getByRole('button', { name: 'Todos los viernes' }))
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
@@ -209,14 +207,14 @@ describe('Week plan on the home screen', () => {
       'DELETE /plan/changes/2026-11-11': { body: WEEK },
     })
 
-    await user.click(await screen.findByRole('button', { name: /Jueves, 12 de noviembre/ }))
+    await user.click(await screen.findByRole('button', { name: /^Jueves 12,/ }))
     await user.click(await screen.findByRole('button', { name: 'Mover al sábado, 14 de noviembre' }))
     expect(calls.find((call) => call.method === 'POST')?.body).toEqual({
       from_date: '2026-11-12',
       to_date: '2026-11-14',
     })
 
-    await user.click(await screen.findByRole('button', { name: /Miércoles, 11 de noviembre/ }))
+    await user.click(await screen.findByRole('button', { name: /^Miércoles 11,/ }))
     await user.click(await screen.findByRole('button', { name: 'Volver a lo de siempre' }))
     expect(calls.some((call) => call.method === 'DELETE' && call.path === '/plan/changes/2026-11-11')).toBe(
       true,
