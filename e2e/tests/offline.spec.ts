@@ -11,7 +11,7 @@ async function logOneSet(page: Page) {
   await page.getByLabel('Buscar ejercicio').fill('sentadilla con barra')
   await page.getByRole('button', { name: 'Sentadilla con barra' }).click()
   await page.getByRole('textbox', { name: 'Peso (kg)', exact: true }).fill('80')
-  await page.getByRole('button', { name: 'Completar serie 1' }).click()
+  await page.getByRole('button', { name: 'Hecho, serie 1' }).click()
   await expect(page.getByText('1 de 1 serie')).toBeVisible()
 }
 

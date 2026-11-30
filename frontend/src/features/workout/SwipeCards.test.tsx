@@ -79,7 +79,7 @@ describe('Swipeable exercise cards', () => {
     const { user } = startWith(DRAFT)
 
     const squat = await screen.findByRole('region', { name: 'Ejercicio 1 de 2' })
-    await user.click(within(squat).getByRole('button', { name: 'Completar serie 1' }))
+    await user.click(within(squat).getByRole('button', { name: 'Hecho, serie 1' }))
 
     expect(currentExercise()).toHaveAccessibleName('Ir a Press banca con barra')
   })
@@ -92,7 +92,7 @@ describe('Swipeable exercise cards', () => {
     expect(progress).toHaveAttribute('aria-valuemax', '3')
 
     const squat = screen.getByRole('region', { name: 'Ejercicio 1 de 2' })
-    await user.click(within(squat).getByRole('button', { name: 'Completar serie 1' }))
+    await user.click(within(squat).getByRole('button', { name: 'Hecho, serie 1' }))
 
     expect(progress).toHaveAttribute('aria-valuenow', '1')
   })

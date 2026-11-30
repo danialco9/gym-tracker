@@ -93,7 +93,7 @@ describe('Exercise progress', () => {
     expect(await screen.findByText('0/2')).toBeInTheDocument()
     expect(screen.getByText('0/1')).toBeInTheDocument()
 
-    await user.click((await screen.findAllByRole('button', { name: 'Completar serie 1' }))[0])
+    await user.click((await screen.findAllByRole('button', { name: 'Hecho, serie 1' }))[0])
 
     expect(screen.getByText('1/2')).toBeInTheDocument()
   })
@@ -136,11 +136,11 @@ describe('Rest between sets', () => {
   it('shows the countdown and the next set in a bar, leaving the workout usable', async () => {
     const { user } = startWith(USER)
 
-    await user.click((await screen.findAllByRole('button', { name: 'Completar serie 1' }))[0])
+    await user.click((await screen.findAllByRole('button', { name: 'Hecho, serie 1' }))[0])
 
     // No modal on top: the next set can be logged while the rest runs.
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: 'Completar serie 2' })[0]).toBeEnabled()
+    expect(screen.getAllByRole('button', { name: 'Hecho, serie 2' })[0]).toBeEnabled()
     const rest = screen.getByRole('region', { name: 'Descanso' })
     expect(within(rest).getByRole('timer')).toHaveTextContent('1:30')
     expect(within(rest).getByText('Sentadilla con barra · serie 2')).toBeInTheDocument()
@@ -158,9 +158,9 @@ describe('Rest between sets', () => {
   it("lasts the goal's rest and announces the next exercise", async () => {
     const { user } = startWith({ ...USER, goal: 'build_muscle' })
 
-    await user.click((await screen.findAllByRole('button', { name: 'Completar serie 1' }))[0])
+    await user.click((await screen.findAllByRole('button', { name: 'Hecho, serie 1' }))[0])
     await user.click(screen.getByRole('button', { name: 'Saltar descanso' }))
-    await user.click(screen.getByRole('button', { name: 'Completar serie 2' }))
+    await user.click(screen.getByRole('button', { name: 'Hecho, serie 2' }))
 
     const rest = screen.getByRole('region', { name: 'Descanso' })
     expect(within(rest).getByRole('timer')).toHaveTextContent('2:00')
@@ -170,11 +170,11 @@ describe('Rest between sets', () => {
   it('does not start after the last set of the workout', async () => {
     const { user } = startWith(USER)
 
-    await user.click((await screen.findAllByRole('button', { name: 'Completar serie 1' }))[0])
+    await user.click((await screen.findAllByRole('button', { name: 'Hecho, serie 1' }))[0])
     await user.click(screen.getByRole('button', { name: 'Saltar descanso' }))
-    await user.click(screen.getByRole('button', { name: 'Completar serie 2' }))
+    await user.click(screen.getByRole('button', { name: 'Hecho, serie 2' }))
     await user.click(screen.getByRole('button', { name: 'Saltar descanso' }))
-    await user.click(screen.getByRole('button', { name: 'Completar serie 1' }))
+    await user.click(screen.getByRole('button', { name: 'Hecho, serie 1' }))
 
     expect(screen.queryByRole('region', { name: 'Descanso' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Terminar y guardar' })).toBeEnabled()
@@ -263,7 +263,7 @@ describe('Saving a workout', () => {
     })
     const { user } = renderRoute('/entrenar')
 
-    await user.click((await screen.findAllByRole('button', { name: 'Completar serie 1' }))[0])
+    await user.click((await screen.findAllByRole('button', { name: 'Hecho, serie 1' }))[0])
     await user.click(screen.getByRole('button', { name: 'Terminar y guardar' }))
 
     expect(await screen.findByText('¡Primer 100 kg en Sentadilla con barra!')).toBeInTheDocument()

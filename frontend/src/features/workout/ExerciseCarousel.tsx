@@ -70,8 +70,8 @@ export function ExerciseCarousel({ exercises, children, ref }: ExerciseCarouselP
               aria-label={`Ir a ${entry.name}`}
               aria-current={index === shown ? 'step' : undefined}
               onClick={() => show(index)}
-              // A finger-sized target around a small dot.
-              className="flex h-8 items-center px-1"
+              // A finger-sized target around a small dot: at least 24 px each way (WCAG 2.5.8).
+              className="flex h-8 min-w-6 items-center justify-center"
             >
               <span
                 className={cn(
