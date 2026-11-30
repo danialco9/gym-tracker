@@ -288,7 +288,10 @@ export function RoutineEditor({ routine }: RoutineEditorProps) {
 
       {/* Fixed just above the bottom nav (the layout's bottom padding leaves room for it), so a change
           at the top saves without scrolling past every exercise; from lg up it sticks to the content. */}
-      <div className="bg-background/95 fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 border-t px-4 py-3 backdrop-blur lg:sticky lg:bottom-0 lg:-mx-2 lg:px-2">
+      <div
+        data-action-bar
+        className="bg-background/95 fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 border-t px-4 py-3 backdrop-blur lg:sticky lg:bottom-0 lg:-mx-2 lg:px-2"
+      >
         <Button
           type="submit"
           size="lg"

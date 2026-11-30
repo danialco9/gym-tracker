@@ -255,7 +255,10 @@ export function ActiveWorkout({ draft, dispatch }: ActiveWorkoutProps) {
     // not cover the last buttons, so the column grows by its height while it shows.
     <div className={showRest ? 'mx-auto max-w-2xl space-y-4 pb-28' : 'mx-auto max-w-2xl space-y-4'}>
       {/* The session bar follows the scroll: the count of completed sets stays in sight. */}
-      <header className="bg-background/90 sticky top-0 z-20 -mx-4 flex items-start justify-between gap-2 px-4 py-3 backdrop-blur lg:-mx-2 lg:px-2">
+      <header
+        data-sticky-header
+        className="bg-background/90 sticky top-0 z-20 -mx-4 flex items-start justify-between gap-2 px-4 py-3 backdrop-blur lg:-mx-2 lg:px-2"
+      >
         <div className="min-w-0 space-y-1">
           <p className="eyebrow">En curso · {formatTime(draft.startedAt)}</p>
           <h1 className="font-heading truncate text-xl font-semibold">

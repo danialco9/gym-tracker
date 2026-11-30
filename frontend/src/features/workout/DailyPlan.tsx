@@ -260,7 +260,10 @@ export function DailyPlan({ routine, onStart, onBack }: DailyPlanProps) {
 
       {/* Fixed just above the bottom nav (the layout's bottom padding leaves room for it), so starting
           is always one tap away; from lg up, with the sidebar, it sticks to the bottom of the content. */}
-      <div className="bg-background/95 fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 border-t px-4 py-3 backdrop-blur lg:sticky lg:bottom-0 lg:-mx-2 lg:px-2">
+      <div
+        data-action-bar
+        className="bg-background/95 fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 border-t px-4 py-3 backdrop-blur lg:sticky lg:bottom-0 lg:-mx-2 lg:px-2"
+      >
         <Button
           size="lg"
           className="mx-auto flex h-14 w-full max-w-2xl text-base font-semibold"
