@@ -136,12 +136,54 @@ def test_warm_ups_and_long_sets_do_not_inflate_the_tier(auth_client: TestClient,
 
 
 def test_unranked_exercises_are_left_out(auth_client: TestClient, session: Session, user: User) -> None:
-    add_lifter(session, user, body_weight=80, lifts=[("assisted-pull-up-machine", 8, 30), ("crunch", 20, 0)])
+    add_lifter(session, user, body_weight=80, lifts=[("assisted-pull-up-machine", 8, 30), ("muscle-up", 5, 0)])
 
     ranking = my_ranking(auth_client)
 
     assert ranking["lifts"] == []
     assert all(zone["tier"] is None for zone in ranking["zones"])
+
+
+def test_bodyweight_sets_without_added_weight_are_ranked_by_reps(
+    auth_client: TestClient, session: Session, user: User
+) -> None:
+    push_up = catalog_exercise_id(session, "push-up")
+    pull_up = catalog_exercise_id(session, "pull-up")
+    add_lifter(session, user, body_weight=80, lifts=[("push-up", 20, 0), ("push-up", 12, 0), ("pull-up", 7, 0)])
+    user.sex = "male"
+    session.flush()
+
+    # A man of 80 kg: 20 push-ups and 7 pull-ups in a set are the typical gym-goer's.
+    push_ups = my_lift(auth_client, push_up)
+    assert push_ups["percentile"] == pytest.approx(50, abs=0.05)
+    assert (push_ups["weight_kg"], push_ups["reps"]) == (0, 20)
+    assert my_lift(auth_client, pull_up)["percentile"] == pytest.approx(50, abs=0.05)
+
+
+def test_long_bodyweight_sets_count_every_rep(auth_client: TestClient, session: Session, user: User) -> None:
+    push_up = catalog_exercise_id(session, "push-up")
+    add_lifter(session, user, body_weight=80, lifts=[("push-up", 38, 0)])
+    user.sex = "male"
+    session.flush()
+
+    # Not cut to 12 like a loaded set: 38 push-ups is the intermediate standard.
+    lift = my_lift(auth_client, push_up)
+    assert lift["percentile"] == pytest.approx(80, abs=0.05)
+    assert lift["reps"] == 38
+
+
+def test_the_best_of_weighted_and_unweighted_pull_ups_counts(
+    auth_client: TestClient, session: Session, user: User
+) -> None:
+    pull_up = catalog_exercise_id(session, "pull-up")
+    # 7 bare reps are typical (50 %); 14 kg added for one rep is typical too, 30 kg is well above.
+    add_lifter(session, user, body_weight=80, lifts=[("pull-up", 7, 0), ("pull-up", 1, 30)])
+    user.sex = "male"
+    session.flush()
+
+    lift = my_lift(auth_client, pull_up)
+    assert lift["percentile"] > 50
+    assert (lift["weight_kg"], lift["reps"]) == (30, 1)
 
 
 def test_pull_ups_count_the_body_with_the_added_weight(auth_client: TestClient, session: Session, user: User) -> None:

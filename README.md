@@ -306,13 +306,16 @@ A few decisions worth calling out:
   number.
 - **Fair strength percentiles.** A lift is never ranked against the app's own users, who are too
   few to mean anything, but against gym-goers at large: the
-  [Strength Level](https://strengthlevel.com/strength-standards) standards of 19 main lifts, per
+  [Strength Level](https://strengthlevel.com/strength-standards) standards of 49 lifts, per
   sex and body weight (both sexes mixed while the sex is not given). Those come from lifters who
   log their lifts, so each level counts one step up: the typical gym-goer is their novice, with six
   months of training. That shift is this project's own estimate. Every other exercise borrows the
-  standards of a similar lift, through a hand-set scale per exercise, because 1.5× body weight is
-  little on a leg press but out of reach on a curl. A zone's tier is the mean
-  percentile of its exercises. Sets above 12 reps count as 12, since Epley overrates long sets.
+  standards of its closest lift (a cable fly the pec deck's, a lunge the Bulgarian split squat's),
+  through a hand-set scale per exercise, because 1.5× body weight is little on a leg press but out
+  of reach on a curl. Push-ups, pull-ups, dips, sit-ups and the like are ranked by the reps of a
+  set without added weight, against Strength Level's rep standards; with added weight, by kilos.
+  A zone's tier is the mean percentile of its exercises. Loaded sets above 12 reps count as 12,
+  since Epley overrates long sets.
   Nobody sees anyone else's tier, weights, body weight or sex.
 - **Typing and linting everywhere.** `mypy` on the backend and TypeScript `strict` on the frontend,
   both enforced in CI alongside the tests.
