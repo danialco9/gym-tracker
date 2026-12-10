@@ -2,6 +2,7 @@ import pytest
 
 from gym_tracker.analysis.strength import (
     BODYWEIGHT_LIFTS,
+    CLOSEST_LIFTS,
     GYM_GOER_PERCENTILES,
     MASTER_RATIOS,
     UNRANKED,
@@ -118,18 +119,42 @@ def test_every_ranked_catalog_exercise_has_standards() -> None:
             assert standard.factor > 0
 
 
-def test_an_exercise_without_standards_borrows_them_from_a_similar_lift() -> None:
-    # The Smith incline press reaches 1.8x body weight where the bench press reaches 2.0x.
-    incline = standard_for("smith-incline-press", MuscleGroup.CHEST, Equipment.SMITH_MACHINE)
-    assert incline is not None
-    assert incline.lift == "bench-press"
-    assert incline.factor == pytest.approx(2.0 / 1.8)
-    assert estimated_percentile(75 * 1.8 / 2.0, 80, incline, Sex.MALE) == pytest.approx(0.50)
+def test_closest_lifts_name_ranked_exercises_without_standards_and_lifts_with_them() -> None:
+    assert CLOSEST_LIFTS.keys() <= MASTER_RATIOS.keys()
+    assert not CLOSEST_LIFTS.keys() & MALE_STANDARDS.keys()
+    assert set(CLOSEST_LIFTS.values()) <= MALE_STANDARDS.keys()
 
-    cross_body_curl = standard_for("cross-body-hammer-curl", MuscleGroup.BICEPS, Equipment.DUMBBELL)
+
+def test_an_exercise_borrows_its_closest_lift_before_its_muscle_reference() -> None:
+    # A cable fly is a fly: the pec deck says more about it than the press its equipment points to.
+    cable_fly = standard_for("flat-cable-fly", MuscleGroup.CHEST, Equipment.CABLE)
+    assert cable_fly is not None
+    assert cable_fly.lift == "pec-deck"
+    assert cable_fly.factor == pytest.approx(1.5 / 0.5)
+
+    machine_chest = standard_for("cable-chest-press", MuscleGroup.CHEST, Equipment.CABLE)
+    standing_curl = standard_for("standing-leg-curl", MuscleGroup.HAMSTRINGS, Equipment.MACHINE)
+    assert machine_chest is not None
+    assert machine_chest.lift == "machine-chest-press"
+    assert standing_curl is not None
+    assert standing_curl.lift == "lying-leg-curl"
+
+
+def test_an_exercise_without_standards_borrows_them_from_a_similar_lift() -> None:
+    # The box squat reaches 2.6x body weight where the back squat reaches 2.75x.
+    box_squat = standard_for("box-squat", MuscleGroup.QUADS, Equipment.BARBELL)
+    back_squat = Standard("back-squat", 1.0)
+    assert box_squat is not None
+    assert box_squat.lift == "back-squat"
+    assert box_squat.factor == pytest.approx(2.75 / 2.6)
+    assert estimated_percentile(100 * 2.6 / 2.75, 80, box_squat, Sex.MALE) == pytest.approx(
+        estimated_percentile(100, 80, back_squat, Sex.MALE)
+    )
+
+    concentration_curl = standard_for("concentration-curl", MuscleGroup.BICEPS, Equipment.DUMBBELL)
     chin_up = standard_for("chin-up", MuscleGroup.BACK, Equipment.BODYWEIGHT)
-    assert cross_body_curl is not None
-    assert cross_body_curl.lift == "dumbbell-curl"
+    assert concentration_curl is not None
+    assert concentration_curl.lift == "dumbbell-curl"
     assert chin_up is not None
     assert chin_up.lift == "pull-up"
     assert standard_for("leg-press", MuscleGroup.QUADS, Equipment.MACHINE) == Standard("leg-press", 1.0)

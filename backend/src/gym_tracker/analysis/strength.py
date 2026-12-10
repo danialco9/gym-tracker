@@ -375,26 +375,103 @@ _REFERENCE_LIFTS: dict[MuscleGroup, dict[Equipment | None, str]] = {
     MuscleGroup.CHEST: {
         Equipment.DUMBBELL: "dumbbell-bench-press",
         Equipment.BODYWEIGHT: "triceps-dip",
+        Equipment.MACHINE: "machine-chest-press",
+        Equipment.CABLE: "machine-chest-press",
+        Equipment.SMITH_MACHINE: "smith-bench-press",
         None: "bench-press",
     },
-    MuscleGroup.BACK: {Equipment.CABLE: "lat-pulldown", Equipment.BODYWEIGHT: "pull-up", None: "barbell-row"},
+    MuscleGroup.BACK: {
+        Equipment.CABLE: "lat-pulldown",
+        Equipment.BODYWEIGHT: "pull-up",
+        Equipment.DUMBBELL: "dumbbell-row",
+        Equipment.MACHINE: "seated-cable-row",
+        None: "barbell-row",
+    },
     MuscleGroup.LOWER_BACK: {None: "deadlift"},
-    MuscleGroup.TRAPS: {None: "deadlift"},
+    MuscleGroup.TRAPS: {Equipment.DUMBBELL: "dumbbell-shrug", None: "barbell-shrug"},
     MuscleGroup.SHOULDERS: {
         Equipment.DUMBBELL: "dumbbell-shoulder-press",
         Equipment.KETTLEBELL: "dumbbell-shoulder-press",
+        Equipment.MACHINE: "machine-shoulder-press",
         None: "overhead-press",
     },
-    MuscleGroup.BICEPS: {Equipment.DUMBBELL: "dumbbell-curl", None: "barbell-curl"},
-    MuscleGroup.TRICEPS: {Equipment.BODYWEIGHT: "triceps-dip", None: "triceps-pushdown"},
+    MuscleGroup.BICEPS: {Equipment.DUMBBELL: "dumbbell-curl", Equipment.EZ_BAR: "ez-bar-curl", None: "barbell-curl"},
+    MuscleGroup.TRICEPS: {
+        Equipment.BODYWEIGHT: "triceps-dip",
+        Equipment.EZ_BAR: "skull-crusher",
+        Equipment.BARBELL: "close-grip-bench-press",
+        Equipment.SMITH_MACHINE: "close-grip-bench-press",
+        None: "triceps-pushdown",
+    },
     MuscleGroup.FOREARMS: {Equipment.DUMBBELL: "dumbbell-curl", None: "barbell-curl"},
     MuscleGroup.ABS: {None: "lat-pulldown"},
-    MuscleGroup.QUADS: {Equipment.MACHINE: "leg-press", None: "back-squat"},
-    MuscleGroup.HAMSTRINGS: {Equipment.MACHINE: "leg-extension", None: "romanian-deadlift"},
+    MuscleGroup.QUADS: {
+        Equipment.MACHINE: "leg-press",
+        Equipment.DUMBBELL: "goblet-squat",
+        Equipment.KETTLEBELL: "goblet-squat",
+        None: "back-squat",
+    },
+    MuscleGroup.HAMSTRINGS: {Equipment.MACHINE: "lying-leg-curl", None: "romanian-deadlift"},
     MuscleGroup.GLUTES: {None: "hip-thrust"},
-    MuscleGroup.ADDUCTORS: {None: "leg-extension"},
-    MuscleGroup.ABDUCTORS: {None: "leg-extension"},
-    MuscleGroup.CALVES: {None: "leg-press"},
+    MuscleGroup.ADDUCTORS: {None: "hip-adduction-machine"},
+    MuscleGroup.ABDUCTORS: {None: "hip-adduction-machine"},
+    MuscleGroup.CALVES: {None: "standing-calf-raise"},
+}
+
+# Exercises with a closer lift than their muscle and equipment point to: the same movement done
+# another way, such as a cable fly measured on the pec deck rather than on a press.
+CLOSEST_LIFTS: dict[str, str] = {
+    # Chest
+    "smith-incline-press": "incline-bench-press",
+    "incline-machine-press": "incline-bench-press",
+    "smith-decline-press": "decline-bench-press",
+    "decline-machine-press": "decline-bench-press",
+    "incline-dumbbell-fly": "dumbbell-fly",
+    "decline-dumbbell-fly": "dumbbell-fly",
+    "cable-crossover": "pec-deck",
+    "flat-cable-fly": "pec-deck",
+    "incline-cable-fly": "pec-deck",
+    # Back
+    "single-arm-cable-row": "seated-cable-row",
+    "chest-supported-t-bar-row": "t-bar-row",
+    "landmine-row": "t-bar-row",
+    "meadows-row": "t-bar-row",
+    # Shoulders: raises, flyes and face pulls, which a press says little about
+    "cable-lateral-raise": "lateral-raise",
+    "machine-lateral-raise": "lateral-raise",
+    "lean-away-lateral-raise": "lateral-raise",
+    "front-raise": "lateral-raise",
+    "cable-front-raise": "lateral-raise",
+    "plate-front-raise": "lateral-raise",
+    "rear-delt-fly": "lateral-raise",
+    "cable-rear-delt-fly": "lateral-raise",
+    "reverse-pec-deck": "lateral-raise",
+    "face-pull": "lateral-raise",
+    "incline-y-raise": "lateral-raise",
+    "cable-y-raise": "lateral-raise",
+    "cable-external-rotation": "lateral-raise",
+    # Biceps
+    "cross-body-hammer-curl": "hammer-curl",
+    "incline-hammer-curl": "hammer-curl",
+    "rope-hammer-curl": "hammer-curl",
+    "zottman-curl": "hammer-curl",
+    "dumbbell-preacher-curl": "preacher-curl",
+    "cable-preacher-curl": "preacher-curl",
+    "spider-curl": "preacher-curl",
+    # Triceps
+    "dumbbell-skull-crusher": "skull-crusher",
+    # Quads
+    "pendulum-squat": "hack-squat",
+    "belt-squat": "hack-squat",
+    "zercher-squat": "front-squat",
+    "single-leg-extension": "leg-extension",
+    "smith-leg-press": "leg-press",
+    "walking-lunge": "bulgarian-split-squat",
+    "reverse-lunge": "bulgarian-split-squat",
+    "static-lunge": "bulgarian-split-squat",
+    "step-up": "bulgarian-split-squat",
+    "barbell-lunge": "bulgarian-split-squat",
+    "smith-split-squat": "bulgarian-split-squat",
 }
 
 
@@ -411,7 +488,8 @@ def standard_for(slug: str, muscle_group: MuscleGroup, equipment: Equipment | No
     """The standards an exercise is ranked with, or None when it is not ranked.
 
     An exercise without standards of its own borrows those of a similar lift, with its loads scaled
-    by how the two compare (see MASTER_RATIOS).
+    by how the two compare (see MASTER_RATIOS): its closest lift when it has one, otherwise the
+    reference for its muscle and equipment.
     """
     scale = master_ratio(slug, muscle_group, equipment)
     if scale is None:
@@ -419,7 +497,7 @@ def standard_for(slug: str, muscle_group: MuscleGroup, equipment: Equipment | No
     if slug in MALE_STANDARDS:
         return Standard(slug, 1.0)
     references = _REFERENCE_LIFTS[muscle_group]
-    lift = references.get(equipment, references[None])
+    lift = CLOSEST_LIFTS.get(slug) or references.get(equipment, references[None])
     return Standard(lift, MASTER_RATIOS[lift] / scale)
 
 
