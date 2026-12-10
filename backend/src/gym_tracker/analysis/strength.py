@@ -23,9 +23,12 @@ from statistics import NormalDist
 from gym_tracker.analysis.strength_standards import (
     ADDED_WEIGHT_STANDARDS,
     FEMALE_BODY_WEIGHTS,
+    FEMALE_REP_STANDARDS,
     FEMALE_STANDARDS,
     MALE_BODY_WEIGHTS,
+    MALE_REP_STANDARDS,
     MALE_STANDARDS,
+    Rows,
 )
 from gym_tracker.enums import Equipment, MuscleGroup, Sex
 
@@ -501,27 +504,34 @@ def standard_for(slug: str, muscle_group: MuscleGroup, equipment: Equipment | No
     return Standard(lift, MASTER_RATIOS[lift] / scale)
 
 
-def _standards_at(lift: str, sex: Sex, body_weight_kg: float) -> list[float]:
-    """The lift's standards for a body weight, between the two rows around it."""
-    rows, body_weights = (
-        (MALE_STANDARDS[lift], MALE_BODY_WEIGHTS) if sex is Sex.MALE else (FEMALE_STANDARDS[lift], FEMALE_BODY_WEIGHTS)
-    )
+def _row_at(rows: Rows, sex: Sex, body_weight_kg: float) -> list[float]:
+    """A table's row for a body weight, between the two rows around it."""
+    body_weights = MALE_BODY_WEIGHTS if sex is Sex.MALE else FEMALE_BODY_WEIGHTS
     # Lighter and heavier lifters than the table covers take its first and last rows.
     weight = min(max(body_weight_kg, body_weights[0]), body_weights[-1])
     index = min(bisect_right(body_weights, weight), len(body_weights) - 1) - 1
     share = (weight - body_weights[index]) / (body_weights[index + 1] - body_weights[index])
+    return [low + (high - low) * share for low, high in zip(rows[index], rows[index + 1], strict=True)]
+
+
+def _standards_at(lift: str, sex: Sex, body_weight_kg: float) -> list[float]:
+    """The lift's standards for a body weight, in kg lifted."""
+    rows = MALE_STANDARDS[lift] if sex is Sex.MALE else FEMALE_STANDARDS[lift]
     # Pull-ups and dips have the added weight as standard; the lift is that plus the body.
     own = body_weight_kg if lift in ADDED_WEIGHT_STANDARDS else 0.0
-    return [low + (high - low) * share + own for low, high in zip(rows[index], rows[index + 1], strict=True)]
+    return [standard + own for standard in _row_at(rows, sex, body_weight_kg)]
 
 
-def _share_below(max_kg: float, standards: Sequence[float]) -> float:
-    """The share of lifters under a max: a straight line between standards, in log kilos and normal scores."""
+def _share_below(value: float, standards: Sequence[float]) -> float:
+    """The share of lifters under a value: a straight line between standards, in logs and normal scores."""
     logs = [math.log(standard) for standard in standards]
     # Below the first standard and above the last, the nearest stretch carries on.
-    index = min(max(bisect_right(standards, max_kg), 1), len(standards) - 1) - 1
+    index = min(max(bisect_right(standards, value), 1), len(standards) - 1) - 1
+    if logs[index + 1] == logs[index]:
+        # Only rep standards repeat, at their "<1" start, which no logged set falls under.
+        return _NORMAL.cdf(_STANDARD_SCORES[index + 1])
     slope = (_STANDARD_SCORES[index + 1] - _STANDARD_SCORES[index]) / (logs[index + 1] - logs[index])
-    return _NORMAL.cdf(_STANDARD_SCORES[index] + (math.log(max_kg) - logs[index]) * slope)
+    return _NORMAL.cdf(_STANDARD_SCORES[index] + (math.log(value) - logs[index]) * slope)
 
 
 def estimated_percentile(max_kg: float, body_weight_kg: float, standard: Standard, sex: Sex | None) -> float:
@@ -533,6 +543,32 @@ def estimated_percentile(max_kg: float, body_weight_kg: float, standard: Standar
 
     def below(of_sex: Sex) -> float:
         return _share_below(equivalent, _standards_at(standard.lift, of_sex, body_weight_kg))
+
+    if sex is None:
+        return MALE_SHARE * below(Sex.MALE) + (1 - MALE_SHARE) * below(Sex.FEMALE)
+    return below(sex)
+
+
+# Exercises that share another's repetition standards: the same movement.
+_REP_ALIASES: dict[str, str] = {"chest-dip": "triceps-dip"}
+
+
+def rep_lift_for(slug: str) -> str | None:
+    """The repetition standards a bodyweight exercise is ranked with when done without added weight."""
+    lift = _REP_ALIASES.get(slug, slug)
+    return lift if lift in MALE_REP_STANDARDS else None
+
+
+def estimated_rep_percentile(reps: int, body_weight_kg: float, lift: str, sex: Sex | None) -> float:
+    """The estimated share of gym-goers of the same body weight (and sex, when known) who do fewer reps.
+
+    ``reps`` is the most done in one set without added weight. Reps go in logs like kilos, shifted
+    by one so that the "<1" standards, held as 0, have a log.
+    """
+
+    def below(of_sex: Sex) -> float:
+        rows = MALE_REP_STANDARDS[lift] if of_sex is Sex.MALE else FEMALE_REP_STANDARDS[lift]
+        return _share_below(reps + 1, [standard + 1 for standard in _row_at(rows, of_sex, body_weight_kg)])
 
     if sex is None:
         return MALE_SHARE * below(Sex.MALE) + (1 - MALE_SHARE) * below(Sex.FEMALE)
