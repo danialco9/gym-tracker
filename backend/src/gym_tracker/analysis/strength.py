@@ -23,9 +23,12 @@ from statistics import NormalDist
 from gym_tracker.analysis.strength_standards import (
     ADDED_WEIGHT_STANDARDS,
     FEMALE_BODY_WEIGHTS,
+    FEMALE_REP_STANDARDS,
     FEMALE_STANDARDS,
     MALE_BODY_WEIGHTS,
+    MALE_REP_STANDARDS,
     MALE_STANDARDS,
+    Rows,
 )
 from gym_tracker.enums import Equipment, MuscleGroup, Sex
 
@@ -114,11 +117,14 @@ MASTER_RATIOS: dict[str, float] = {
     "smith-incline-press": 1.8,
     "smith-decline-press": 2.2,
     "chest-dip": 2.2,
+    "dumbbell-squeeze-press": 0.6,
     # Back
     "barbell-row": 1.8,
     "pendlay-row": 1.6,
     "reverse-grip-barbell-row": 1.8,
     "meadows-row": 1.0,
+    "seal-row": 1.5,
+    "landmine-row": 1.8,
     "barbell-pullover": 0.8,
     "dumbbell-row": 1.0,
     "chest-supported-dumbbell-row": 0.8,
@@ -152,6 +158,7 @@ MASTER_RATIOS: dict[str, float] = {
     "cable-shrug": 2.0,
     "machine-shrug": 3.0,
     "smith-shrug": 2.75,
+    "kelso-shrug": 0.6,
     # Shoulders
     "overhead-press": 1.35,
     "push-press": 1.7,
@@ -175,6 +182,11 @@ MASTER_RATIOS: dict[str, float] = {
     "machine-lateral-raise": 0.8,
     "reverse-pec-deck": 1.0,
     "smith-shoulder-press": 1.4,
+    "seated-barbell-shoulder-press": 1.3,
+    "landmine-press": 1.0,
+    "incline-y-raise": 0.15,
+    "cable-y-raise": 0.15,
+    "lean-away-lateral-raise": 0.2,
     # Biceps
     "barbell-curl": 1.0,
     "drag-curl": 0.8,
@@ -213,6 +225,7 @@ MASTER_RATIOS: dict[str, float] = {
     "machine-dip": 2.2,
     "smith-close-grip-bench-press": 1.75,
     "triceps-dip": 2.2,
+    "katana-extension": 0.4,
     # Forearms
     "barbell-wrist-curl": 0.8,
     "reverse-wrist-curl": 0.5,
@@ -250,6 +263,9 @@ MASTER_RATIOS: dict[str, float] = {
     "smith-squat": 2.75,
     "smith-leg-press": 5.0,
     "smith-split-squat": 1.5,
+    "safety-bar-squat": 2.5,
+    "zercher-squat": 2.0,
+    "power-clean": 1.75,
     # Hamstrings
     "romanian-deadlift": 2.5,
     "stiff-leg-deadlift": 2.25,
@@ -286,8 +302,9 @@ MASTER_RATIOS: dict[str, float] = {
 BODYWEIGHT_LIFTS = frozenset({"pull-up", "chin-up", "neutral-grip-pull-up", "chest-dip", "triceps-dip"})
 
 # Catalog exercises with a load that says nothing about strength: assisted ones, where more weight
-# means less effort, and band or rollout work. Bodyweight exercises other than BODYWEIGHT_LIFTS
-# are left out too, as they have no scale and no equipment factor.
+# means less effort, band or rollout work, and carries, which go by distance rather than reps.
+# Bodyweight exercises other than BODYWEIGHT_LIFTS are left out too, as they have no scale and no
+# equipment factor.
 UNRANKED = frozenset(
     {
         "assisted-pull-up-machine",
@@ -295,6 +312,7 @@ UNRANKED = frozenset(
         "band-lateral-walk",
         "band-pull-apart",
         "barbell-rollout",
+        "farmers-walk",
         "glute-ham-raise",
     }
 )
@@ -360,26 +378,103 @@ _REFERENCE_LIFTS: dict[MuscleGroup, dict[Equipment | None, str]] = {
     MuscleGroup.CHEST: {
         Equipment.DUMBBELL: "dumbbell-bench-press",
         Equipment.BODYWEIGHT: "triceps-dip",
+        Equipment.MACHINE: "machine-chest-press",
+        Equipment.CABLE: "machine-chest-press",
+        Equipment.SMITH_MACHINE: "smith-bench-press",
         None: "bench-press",
     },
-    MuscleGroup.BACK: {Equipment.CABLE: "lat-pulldown", Equipment.BODYWEIGHT: "pull-up", None: "barbell-row"},
+    MuscleGroup.BACK: {
+        Equipment.CABLE: "lat-pulldown",
+        Equipment.BODYWEIGHT: "pull-up",
+        Equipment.DUMBBELL: "dumbbell-row",
+        Equipment.MACHINE: "seated-cable-row",
+        None: "barbell-row",
+    },
     MuscleGroup.LOWER_BACK: {None: "deadlift"},
-    MuscleGroup.TRAPS: {None: "deadlift"},
+    MuscleGroup.TRAPS: {Equipment.DUMBBELL: "dumbbell-shrug", None: "barbell-shrug"},
     MuscleGroup.SHOULDERS: {
         Equipment.DUMBBELL: "dumbbell-shoulder-press",
         Equipment.KETTLEBELL: "dumbbell-shoulder-press",
+        Equipment.MACHINE: "machine-shoulder-press",
         None: "overhead-press",
     },
-    MuscleGroup.BICEPS: {Equipment.DUMBBELL: "dumbbell-curl", None: "barbell-curl"},
-    MuscleGroup.TRICEPS: {Equipment.BODYWEIGHT: "triceps-dip", None: "triceps-pushdown"},
+    MuscleGroup.BICEPS: {Equipment.DUMBBELL: "dumbbell-curl", Equipment.EZ_BAR: "ez-bar-curl", None: "barbell-curl"},
+    MuscleGroup.TRICEPS: {
+        Equipment.BODYWEIGHT: "triceps-dip",
+        Equipment.EZ_BAR: "skull-crusher",
+        Equipment.BARBELL: "close-grip-bench-press",
+        Equipment.SMITH_MACHINE: "close-grip-bench-press",
+        None: "triceps-pushdown",
+    },
     MuscleGroup.FOREARMS: {Equipment.DUMBBELL: "dumbbell-curl", None: "barbell-curl"},
     MuscleGroup.ABS: {None: "lat-pulldown"},
-    MuscleGroup.QUADS: {Equipment.MACHINE: "leg-press", None: "back-squat"},
-    MuscleGroup.HAMSTRINGS: {Equipment.MACHINE: "leg-extension", None: "romanian-deadlift"},
+    MuscleGroup.QUADS: {
+        Equipment.MACHINE: "leg-press",
+        Equipment.DUMBBELL: "goblet-squat",
+        Equipment.KETTLEBELL: "goblet-squat",
+        None: "back-squat",
+    },
+    MuscleGroup.HAMSTRINGS: {Equipment.MACHINE: "lying-leg-curl", None: "romanian-deadlift"},
     MuscleGroup.GLUTES: {None: "hip-thrust"},
-    MuscleGroup.ADDUCTORS: {None: "leg-extension"},
-    MuscleGroup.ABDUCTORS: {None: "leg-extension"},
-    MuscleGroup.CALVES: {None: "leg-press"},
+    MuscleGroup.ADDUCTORS: {None: "hip-adduction-machine"},
+    MuscleGroup.ABDUCTORS: {None: "hip-adduction-machine"},
+    MuscleGroup.CALVES: {None: "standing-calf-raise"},
+}
+
+# Exercises with a closer lift than their muscle and equipment point to: the same movement done
+# another way, such as a cable fly measured on the pec deck rather than on a press.
+CLOSEST_LIFTS: dict[str, str] = {
+    # Chest
+    "smith-incline-press": "incline-bench-press",
+    "incline-machine-press": "incline-bench-press",
+    "smith-decline-press": "decline-bench-press",
+    "decline-machine-press": "decline-bench-press",
+    "incline-dumbbell-fly": "dumbbell-fly",
+    "decline-dumbbell-fly": "dumbbell-fly",
+    "cable-crossover": "pec-deck",
+    "flat-cable-fly": "pec-deck",
+    "incline-cable-fly": "pec-deck",
+    # Back
+    "single-arm-cable-row": "seated-cable-row",
+    "chest-supported-t-bar-row": "t-bar-row",
+    "landmine-row": "t-bar-row",
+    "meadows-row": "t-bar-row",
+    # Shoulders: raises, flyes and face pulls, which a press says little about
+    "cable-lateral-raise": "lateral-raise",
+    "machine-lateral-raise": "lateral-raise",
+    "lean-away-lateral-raise": "lateral-raise",
+    "front-raise": "lateral-raise",
+    "cable-front-raise": "lateral-raise",
+    "plate-front-raise": "lateral-raise",
+    "rear-delt-fly": "lateral-raise",
+    "cable-rear-delt-fly": "lateral-raise",
+    "reverse-pec-deck": "lateral-raise",
+    "face-pull": "lateral-raise",
+    "incline-y-raise": "lateral-raise",
+    "cable-y-raise": "lateral-raise",
+    "cable-external-rotation": "lateral-raise",
+    # Biceps
+    "cross-body-hammer-curl": "hammer-curl",
+    "incline-hammer-curl": "hammer-curl",
+    "rope-hammer-curl": "hammer-curl",
+    "zottman-curl": "hammer-curl",
+    "dumbbell-preacher-curl": "preacher-curl",
+    "cable-preacher-curl": "preacher-curl",
+    "spider-curl": "preacher-curl",
+    # Triceps
+    "dumbbell-skull-crusher": "skull-crusher",
+    # Quads
+    "pendulum-squat": "hack-squat",
+    "belt-squat": "hack-squat",
+    "zercher-squat": "front-squat",
+    "single-leg-extension": "leg-extension",
+    "smith-leg-press": "leg-press",
+    "walking-lunge": "bulgarian-split-squat",
+    "reverse-lunge": "bulgarian-split-squat",
+    "static-lunge": "bulgarian-split-squat",
+    "step-up": "bulgarian-split-squat",
+    "barbell-lunge": "bulgarian-split-squat",
+    "smith-split-squat": "bulgarian-split-squat",
 }
 
 
@@ -396,7 +491,8 @@ def standard_for(slug: str, muscle_group: MuscleGroup, equipment: Equipment | No
     """The standards an exercise is ranked with, or None when it is not ranked.
 
     An exercise without standards of its own borrows those of a similar lift, with its loads scaled
-    by how the two compare (see MASTER_RATIOS).
+    by how the two compare (see MASTER_RATIOS): its closest lift when it has one, otherwise the
+    reference for its muscle and equipment.
     """
     scale = master_ratio(slug, muscle_group, equipment)
     if scale is None:
@@ -404,31 +500,38 @@ def standard_for(slug: str, muscle_group: MuscleGroup, equipment: Equipment | No
     if slug in MALE_STANDARDS:
         return Standard(slug, 1.0)
     references = _REFERENCE_LIFTS[muscle_group]
-    lift = references.get(equipment, references[None])
+    lift = CLOSEST_LIFTS.get(slug) or references.get(equipment, references[None])
     return Standard(lift, MASTER_RATIOS[lift] / scale)
 
 
-def _standards_at(lift: str, sex: Sex, body_weight_kg: float) -> list[float]:
-    """The lift's standards for a body weight, between the two rows around it."""
-    rows, body_weights = (
-        (MALE_STANDARDS[lift], MALE_BODY_WEIGHTS) if sex is Sex.MALE else (FEMALE_STANDARDS[lift], FEMALE_BODY_WEIGHTS)
-    )
+def _row_at(rows: Rows, sex: Sex, body_weight_kg: float) -> list[float]:
+    """A table's row for a body weight, between the two rows around it."""
+    body_weights = MALE_BODY_WEIGHTS if sex is Sex.MALE else FEMALE_BODY_WEIGHTS
     # Lighter and heavier lifters than the table covers take its first and last rows.
     weight = min(max(body_weight_kg, body_weights[0]), body_weights[-1])
     index = min(bisect_right(body_weights, weight), len(body_weights) - 1) - 1
     share = (weight - body_weights[index]) / (body_weights[index + 1] - body_weights[index])
+    return [low + (high - low) * share for low, high in zip(rows[index], rows[index + 1], strict=True)]
+
+
+def _standards_at(lift: str, sex: Sex, body_weight_kg: float) -> list[float]:
+    """The lift's standards for a body weight, in kg lifted."""
+    rows = MALE_STANDARDS[lift] if sex is Sex.MALE else FEMALE_STANDARDS[lift]
     # Pull-ups and dips have the added weight as standard; the lift is that plus the body.
     own = body_weight_kg if lift in ADDED_WEIGHT_STANDARDS else 0.0
-    return [low + (high - low) * share + own for low, high in zip(rows[index], rows[index + 1], strict=True)]
+    return [standard + own for standard in _row_at(rows, sex, body_weight_kg)]
 
 
-def _share_below(max_kg: float, standards: Sequence[float]) -> float:
-    """The share of lifters under a max: a straight line between standards, in log kilos and normal scores."""
+def _share_below(value: float, standards: Sequence[float]) -> float:
+    """The share of lifters under a value: a straight line between standards, in logs and normal scores."""
     logs = [math.log(standard) for standard in standards]
     # Below the first standard and above the last, the nearest stretch carries on.
-    index = min(max(bisect_right(standards, max_kg), 1), len(standards) - 1) - 1
+    index = min(max(bisect_right(standards, value), 1), len(standards) - 1) - 1
+    if logs[index + 1] == logs[index]:
+        # Only rep standards repeat, at their "<1" start, which no logged set falls under.
+        return _NORMAL.cdf(_STANDARD_SCORES[index + 1])
     slope = (_STANDARD_SCORES[index + 1] - _STANDARD_SCORES[index]) / (logs[index + 1] - logs[index])
-    return _NORMAL.cdf(_STANDARD_SCORES[index] + (math.log(max_kg) - logs[index]) * slope)
+    return _NORMAL.cdf(_STANDARD_SCORES[index] + (math.log(value) - logs[index]) * slope)
 
 
 def estimated_percentile(max_kg: float, body_weight_kg: float, standard: Standard, sex: Sex | None) -> float:
@@ -440,6 +543,32 @@ def estimated_percentile(max_kg: float, body_weight_kg: float, standard: Standar
 
     def below(of_sex: Sex) -> float:
         return _share_below(equivalent, _standards_at(standard.lift, of_sex, body_weight_kg))
+
+    if sex is None:
+        return MALE_SHARE * below(Sex.MALE) + (1 - MALE_SHARE) * below(Sex.FEMALE)
+    return below(sex)
+
+
+# Exercises that share another's repetition standards: the same movement.
+_REP_ALIASES: dict[str, str] = {"chest-dip": "triceps-dip"}
+
+
+def rep_lift_for(slug: str) -> str | None:
+    """The repetition standards a bodyweight exercise is ranked with when done without added weight."""
+    lift = _REP_ALIASES.get(slug, slug)
+    return lift if lift in MALE_REP_STANDARDS else None
+
+
+def estimated_rep_percentile(reps: int, body_weight_kg: float, lift: str, sex: Sex | None) -> float:
+    """The estimated share of gym-goers of the same body weight (and sex, when known) who do fewer reps.
+
+    ``reps`` is the most done in one set without added weight. Reps go in logs like kilos, shifted
+    by one so that the "<1" standards, held as 0, have a log.
+    """
+
+    def below(of_sex: Sex) -> float:
+        rows = MALE_REP_STANDARDS[lift] if of_sex is Sex.MALE else FEMALE_REP_STANDARDS[lift]
+        return _share_below(reps + 1, [standard + 1 for standard in _row_at(rows, of_sex, body_weight_kg)])
 
     if sex is None:
         return MALE_SHARE * below(Sex.MALE) + (1 - MALE_SHARE) * below(Sex.FEMALE)

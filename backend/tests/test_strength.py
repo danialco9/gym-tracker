@@ -2,6 +2,7 @@ import pytest
 
 from gym_tracker.analysis.strength import (
     BODYWEIGHT_LIFTS,
+    CLOSEST_LIFTS,
     GYM_GOER_PERCENTILES,
     MASTER_RATIOS,
     UNRANKED,
@@ -11,7 +12,9 @@ from gym_tracker.analysis.strength import (
     Zone,
     estimated_max,
     estimated_percentile,
+    estimated_rep_percentile,
     master_ratio,
+    rep_lift_for,
     standard_for,
     tier_for,
     zone_score,
@@ -19,8 +22,10 @@ from gym_tracker.analysis.strength import (
 from gym_tracker.analysis.strength_standards import (
     ADDED_WEIGHT_STANDARDS,
     FEMALE_BODY_WEIGHTS,
+    FEMALE_REP_STANDARDS,
     FEMALE_STANDARDS,
     MALE_BODY_WEIGHTS,
+    MALE_REP_STANDARDS,
     MALE_STANDARDS,
 )
 from gym_tracker.catalog import CATALOG
@@ -118,18 +123,88 @@ def test_every_ranked_catalog_exercise_has_standards() -> None:
             assert standard.factor > 0
 
 
-def test_an_exercise_without_standards_borrows_them_from_a_similar_lift() -> None:
-    # The incline bench press reaches 1.7x body weight where the bench press reaches 2.0x.
-    incline = standard_for("incline-bench-press", MuscleGroup.CHEST, Equipment.BARBELL)
-    assert incline is not None
-    assert incline.lift == "bench-press"
-    assert incline.factor == pytest.approx(2.0 / 1.7)
-    assert estimated_percentile(75 * 1.7 / 2.0, 80, incline, Sex.MALE) == pytest.approx(0.50)
+def test_every_rep_table_has_a_row_per_body_weight_with_rising_standards() -> None:
+    assert MALE_REP_STANDARDS.keys() == FEMALE_REP_STANDARDS.keys()
+    for standards, body_weights in (
+        (MALE_REP_STANDARDS, MALE_BODY_WEIGHTS),
+        (FEMALE_REP_STANDARDS, FEMALE_BODY_WEIGHTS),
+    ):
+        for lift, rows in standards.items():
+            assert len(rows) == len(body_weights), lift
+            for row in rows:
+                # Only the "<1" start, held as 0, may repeat.
+                done = [reps for reps in row if reps > 0]
+                assert list(row) == sorted(row), (lift, row)
+                assert done == sorted(set(done)), (lift, row)
+                assert row[-1] > 0, (lift, row)
 
-    hammer_curl = standard_for("hammer-curl", MuscleGroup.BICEPS, Equipment.DUMBBELL)
+
+def test_bodyweight_exercises_are_ranked_by_reps_with_their_own_or_a_shared_table() -> None:
+    assert rep_lift_for("push-up") == "push-up"
+    assert rep_lift_for("chest-dip") == "triceps-dip"
+    assert rep_lift_for("muscle-up") is None
+    assert rep_lift_for("bench-press") is None
+    catalog = {exercise.slug for exercise in CATALOG}
+    assert {rep_lift_for(slug) for slug in catalog} - {None} == MALE_REP_STANDARDS.keys()
+
+
+def test_reps_at_a_standard_beat_its_share_of_gym_goers() -> None:
+    # A man of 80 kg: 20 push-ups is the novice standard, 38 the intermediate one.
+    assert estimated_rep_percentile(20, 80, "push-up", Sex.MALE) == pytest.approx(0.50)
+    assert estimated_rep_percentile(38, 80, "push-up", Sex.MALE) == pytest.approx(0.80)
+    assert estimated_rep_percentile(30, 80, "push-up", Sex.MALE) == pytest.approx(0.70, abs=0.02)
+
+
+def test_one_rep_over_a_repeated_zero_start_is_placed_between_its_neighbours() -> None:
+    # A woman of 60 kg: beginner and novice pull-ups are both "<1", intermediate is 6.
+    one = estimated_rep_percentile(1, 60, "pull-up", Sex.FEMALE)
+    assert 0.50 < one < 0.80
+    assert estimated_rep_percentile(6, 60, "pull-up", Sex.FEMALE) == pytest.approx(0.80)
+
+
+def test_reps_with_the_sex_unknown_mix_men_and_women() -> None:
+    mixed = estimated_rep_percentile(20, 70, "push-up", None)
+    men = estimated_rep_percentile(20, 70, "push-up", Sex.MALE)
+    women = estimated_rep_percentile(20, 70, "push-up", Sex.FEMALE)
+    assert mixed == pytest.approx((men + women) / 2)
+
+
+def test_closest_lifts_name_ranked_exercises_without_standards_and_lifts_with_them() -> None:
+    assert CLOSEST_LIFTS.keys() <= MASTER_RATIOS.keys()
+    assert not CLOSEST_LIFTS.keys() & MALE_STANDARDS.keys()
+    assert set(CLOSEST_LIFTS.values()) <= MALE_STANDARDS.keys()
+
+
+def test_an_exercise_borrows_its_closest_lift_before_its_muscle_reference() -> None:
+    # A cable fly is a fly: the pec deck says more about it than the press its equipment points to.
+    cable_fly = standard_for("flat-cable-fly", MuscleGroup.CHEST, Equipment.CABLE)
+    assert cable_fly is not None
+    assert cable_fly.lift == "pec-deck"
+    assert cable_fly.factor == pytest.approx(1.5 / 0.5)
+
+    machine_chest = standard_for("cable-chest-press", MuscleGroup.CHEST, Equipment.CABLE)
+    standing_curl = standard_for("standing-leg-curl", MuscleGroup.HAMSTRINGS, Equipment.MACHINE)
+    assert machine_chest is not None
+    assert machine_chest.lift == "machine-chest-press"
+    assert standing_curl is not None
+    assert standing_curl.lift == "lying-leg-curl"
+
+
+def test_an_exercise_without_standards_borrows_them_from_a_similar_lift() -> None:
+    # The box squat reaches 2.6x body weight where the back squat reaches 2.75x.
+    box_squat = standard_for("box-squat", MuscleGroup.QUADS, Equipment.BARBELL)
+    back_squat = Standard("back-squat", 1.0)
+    assert box_squat is not None
+    assert box_squat.lift == "back-squat"
+    assert box_squat.factor == pytest.approx(2.75 / 2.6)
+    assert estimated_percentile(100 * 2.6 / 2.75, 80, box_squat, Sex.MALE) == pytest.approx(
+        estimated_percentile(100, 80, back_squat, Sex.MALE)
+    )
+
+    concentration_curl = standard_for("concentration-curl", MuscleGroup.BICEPS, Equipment.DUMBBELL)
     chin_up = standard_for("chin-up", MuscleGroup.BACK, Equipment.BODYWEIGHT)
-    assert hammer_curl is not None
-    assert hammer_curl.lift == "dumbbell-curl"
+    assert concentration_curl is not None
+    assert concentration_curl.lift == "dumbbell-curl"
     assert chin_up is not None
     assert chin_up.lift == "pull-up"
     assert standard_for("leg-press", MuscleGroup.QUADS, Equipment.MACHINE) == Standard("leg-press", 1.0)

@@ -208,6 +208,21 @@ CATALOG: tuple[CatalogExercise, ...] = (
         MuscleGroup.TRICEPS,
         MuscleGroup.SHOULDERS,
     ),
+    _entry(
+        "dumbbell-squeeze-press",
+        "Press squeeze con mancuernas",
+        MuscleGroup.CHEST,
+        Equipment.DUMBBELL,
+        MuscleGroup.TRICEPS,
+    ),
+    _entry(
+        "one-arm-push-up",
+        "Flexión a una mano",
+        MuscleGroup.CHEST,
+        Equipment.BODYWEIGHT,
+        MuscleGroup.TRICEPS,
+        MuscleGroup.ABS,
+    ),
     # Back
     _entry("pull-up", "Dominadas", MuscleGroup.BACK, Equipment.BODYWEIGHT, MuscleGroup.BICEPS),
     _entry("lat-pulldown", "Jalón al pecho", MuscleGroup.BACK, Equipment.CABLE, MuscleGroup.BICEPS),
@@ -286,6 +301,23 @@ CATALOG: tuple[CatalogExercise, ...] = (
         MuscleGroup.CHEST,
         MuscleGroup.TRICEPS,
     ),
+    _entry("seal-row", "Remo seal", MuscleGroup.BACK, Equipment.BARBELL, MuscleGroup.BICEPS),
+    _entry(
+        "landmine-row",
+        "Remo landmine",
+        MuscleGroup.BACK,
+        Equipment.BARBELL,
+        MuscleGroup.BICEPS,
+        MuscleGroup.LOWER_BACK,
+    ),
+    _entry(
+        "muscle-up",
+        "Muscle-up",
+        MuscleGroup.BACK,
+        Equipment.BODYWEIGHT,
+        MuscleGroup.TRICEPS,
+        MuscleGroup.CHEST,
+    ),
     _entry(
         "deadlift",
         "Peso muerto",
@@ -337,6 +369,7 @@ CATALOG: tuple[CatalogExercise, ...] = (
     _entry("smith-shrug", "Encogimientos en multipower", MuscleGroup.TRAPS, Equipment.SMITH_MACHINE),
     _entry("cable-shrug", "Encogimientos en polea", MuscleGroup.TRAPS, Equipment.CABLE),
     _entry("machine-shrug", "Encogimientos en máquina", MuscleGroup.TRAPS, Equipment.MACHINE),
+    _entry("kelso-shrug", "Encogimiento Kelso", MuscleGroup.TRAPS, Equipment.DUMBBELL, MuscleGroup.BACK),
     # Shoulders
     _entry("overhead-press", "Press militar con barra", MuscleGroup.SHOULDERS, Equipment.BARBELL, MuscleGroup.TRICEPS),
     _entry(
@@ -428,6 +461,30 @@ CATALOG: tuple[CatalogExercise, ...] = (
         MuscleGroup.BACK,
         MuscleGroup.TRAPS,
     ),
+    _entry(
+        "seated-barbell-shoulder-press",
+        "Press militar sentado con barra",
+        MuscleGroup.SHOULDERS,
+        Equipment.BARBELL,
+        MuscleGroup.TRICEPS,
+    ),
+    _entry(
+        "landmine-press",
+        "Press landmine",
+        MuscleGroup.SHOULDERS,
+        Equipment.BARBELL,
+        MuscleGroup.CHEST,
+        MuscleGroup.TRICEPS,
+    ),
+    _entry(
+        "incline-y-raise",
+        "Elevación en Y en banco inclinado",
+        MuscleGroup.SHOULDERS,
+        Equipment.DUMBBELL,
+        MuscleGroup.TRAPS,
+    ),
+    _entry("cable-y-raise", "Elevación en Y en polea", MuscleGroup.SHOULDERS, Equipment.CABLE, MuscleGroup.TRAPS),
+    _entry("lean-away-lateral-raise", "Elevación lateral inclinado en polea", MuscleGroup.SHOULDERS, Equipment.CABLE),
     # Biceps
     _entry("barbell-curl", "Curl de bíceps con barra", MuscleGroup.BICEPS, Equipment.BARBELL, MuscleGroup.FOREARMS),
     _entry("ez-bar-curl", "Curl con barra Z", MuscleGroup.BICEPS, Equipment.EZ_BAR, MuscleGroup.FOREARMS),
@@ -527,6 +584,7 @@ CATALOG: tuple[CatalogExercise, ...] = (
         MuscleGroup.CHEST,
         MuscleGroup.SHOULDERS,
     ),
+    _entry("katana-extension", "Extensión katana en polea", MuscleGroup.TRICEPS, Equipment.CABLE),
     # Forearms
     _entry("wrist-curl", "Curl de muñeca", MuscleGroup.FOREARMS, Equipment.DUMBBELL),
     _entry("reverse-wrist-curl", "Curl de muñeca inverso", MuscleGroup.FOREARMS, Equipment.BARBELL),
@@ -535,6 +593,14 @@ CATALOG: tuple[CatalogExercise, ...] = (
         "reverse-barbell-curl", "Curl inverso con barra", MuscleGroup.FOREARMS, Equipment.BARBELL, MuscleGroup.BICEPS
     ),
     _entry("cable-wrist-curl", "Curl de muñeca en polea", MuscleGroup.FOREARMS, Equipment.CABLE),
+    _entry(
+        "farmers-walk",
+        "Paseo del granjero",
+        MuscleGroup.FOREARMS,
+        Equipment.DUMBBELL,
+        MuscleGroup.TRAPS,
+        MuscleGroup.ABS,
+    ),
     # Quads
     _entry(
         "back-squat",
@@ -634,6 +700,40 @@ CATALOG: tuple[CatalogExercise, ...] = (
     ),
     _entry("bodyweight-lunge", "Zancadas sin peso", MuscleGroup.QUADS, Equipment.BODYWEIGHT, MuscleGroup.GLUTES),
     _entry("step-up", "Subidas al cajón con mancuernas", MuscleGroup.QUADS, Equipment.DUMBBELL, MuscleGroup.GLUTES),
+    _entry(
+        "safety-bar-squat",
+        "Sentadilla SSB (barra de seguridad)",
+        MuscleGroup.QUADS,
+        Equipment.BARBELL,
+        MuscleGroup.GLUTES,
+        MuscleGroup.HAMSTRINGS,
+    ),
+    _entry(
+        "zercher-squat",
+        "Sentadilla Zercher",
+        MuscleGroup.QUADS,
+        Equipment.BARBELL,
+        MuscleGroup.GLUTES,
+        MuscleGroup.ABS,
+    ),
+    _entry(
+        "cossack-squat",
+        "Sentadilla cossack",
+        MuscleGroup.QUADS,
+        Equipment.BODYWEIGHT,
+        MuscleGroup.ADDUCTORS,
+        MuscleGroup.GLUTES,
+    ),
+    _entry("reverse-nordic-curl", "Nórdico inverso", MuscleGroup.QUADS, Equipment.BODYWEIGHT),
+    _entry(
+        "power-clean",
+        "Cargada de potencia",
+        MuscleGroup.QUADS,
+        Equipment.BARBELL,
+        MuscleGroup.GLUTES,
+        MuscleGroup.HAMSTRINGS,
+        MuscleGroup.TRAPS,
+    ),
     # Hamstrings and glutes
     _entry(
         "romanian-deadlift",
@@ -754,6 +854,8 @@ CATALOG: tuple[CatalogExercise, ...] = (
         Equipment.DUMBBELL,
     ),
     _entry("donkey-calf-raise", "Elevación de gemelos tipo burro", MuscleGroup.CALVES, Equipment.MACHINE),
+    # The shin's front muscle: the catalog has no group for it, so it goes with the lower leg.
+    _entry("tibialis-raise", "Elevación de tibial", MuscleGroup.CALVES, Equipment.BODYWEIGHT),
     # Abs
     _entry("crunch", "Crunch abdominal", MuscleGroup.ABS, Equipment.BODYWEIGHT),
     _entry("cable-crunch", "Crunch en polea", MuscleGroup.ABS, Equipment.CABLE),
@@ -774,6 +876,7 @@ CATALOG: tuple[CatalogExercise, ...] = (
     _entry("dumbbell-side-bend", "Inclinación lateral con mancuerna", MuscleGroup.ABS, Equipment.DUMBBELL),
     _entry("dead-bug", "Dead bug", MuscleGroup.ABS, Equipment.BODYWEIGHT),
     _entry("barbell-rollout", "Rueda abdominal con barra", MuscleGroup.ABS, Equipment.BARBELL),
+    _entry("dragon-flag", "Dragon flag", MuscleGroup.ABS, Equipment.BODYWEIGHT),
 )
 
 _UPDATABLE_COLUMNS = ("name", "muscle_group", "secondary_muscles", "equipment")

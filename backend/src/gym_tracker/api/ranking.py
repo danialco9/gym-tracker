@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from fastapi import APIRouter
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from gym_tracker.analysis.strength import (
@@ -20,6 +20,8 @@ from gym_tracker.analysis.strength import (
     Zone,
     estimated_max,
     estimated_percentile,
+    estimated_rep_percentile,
+    rep_lift_for,
     standard_for,
     tier_for,
     zone_score,
@@ -38,13 +40,16 @@ class _RankedExercise:
     slug: str
     name: str
     zone: Zone
-    standard: Standard
+    # Standards in kg, for sets with a load; None on bodyweight exercises ranked by reps only.
+    standard: Standard | None
+    # Repetition standards, for sets without added weight; None on loaded exercises.
+    rep_lift: str | None
 
 
 @dataclass(frozen=True)
 class _Best:
-    # Estimated one-rep max, body included on bodyweight lifts.
-    max_kg: float
+    # The share of gym-goers under the set, from 0 to 1.
+    share: float
     weight_kg: float
     reps: int
 
@@ -60,8 +65,9 @@ def _ranked_exercises(session: Session) -> dict[int, _RankedExercise]:
     for id_, slug, name, muscle_group, equipment in rows:
         muscle = MuscleGroup(muscle_group)
         standard = standard_for(slug, muscle, Equipment(equipment) if equipment else None)
-        if standard is not None:
-            ranked[id_] = _RankedExercise(id_, slug, name, ZONES[muscle], standard)
+        rep_lift = rep_lift_for(slug)
+        if standard is not None or rep_lift is not None:
+            ranked[id_] = _RankedExercise(id_, slug, name, ZONES[muscle], standard, rep_lift)
     return ranked
 
 
@@ -76,14 +82,31 @@ def _body_weight(session: Session, user_id: int) -> float | None:
     return float(weight) if weight is not None else None
 
 
+def _set_share(
+    exercise: _RankedExercise, added: float, reps: int, body_weight_kg: float, sex: Sex | None
+) -> _Best | None:
+    """Where one set places the user: by reps without added weight, by estimated max with a load."""
+    if exercise.rep_lift is not None and (added == 0 or exercise.standard is None):
+        # A loaded set of an exercise ranked by reps only still counts its reps, a fair floor.
+        return _Best(estimated_rep_percentile(reps, body_weight_kg, exercise.rep_lift, sex), added, reps)
+    if exercise.standard is None:
+        return None
+    load = added + (body_weight_kg if exercise.slug in BODYWEIGHT_LIFTS else 0)
+    if load <= 0:
+        return None
+    # Beyond MAX_ESTIMATED_REPS the estimate overrates the max, so the set counts as that many.
+    counted = min(reps, MAX_ESTIMATED_REPS)
+    max_kg = estimated_max(load, counted)
+    return _Best(estimated_percentile(max_kg, body_weight_kg, exercise.standard, sex), added, counted)
+
+
 def _best_lifts(
-    session: Session, user_id: int, body_weight_kg: float, exercises: dict[int, _RankedExercise]
+    session: Session, user_id: int, body_weight_kg: float, sex: Sex | None, exercises: dict[int, _RankedExercise]
 ) -> dict[int, _Best]:
-    """The user's set with the best estimated max, per ranked exercise id."""
-    # One row per distinct load and rep count, which is all the best estimate needs.
-    reps = func.least(WorkoutSet.reps, MAX_ESTIMATED_REPS)
+    """The user's set that places them highest, per ranked exercise id."""
+    # One row per distinct load and rep count, which is all the best set needs.
     sets = session.execute(
-        select(WorkoutSet.exercise_id, WorkoutSet.weight_kg, reps)
+        select(WorkoutSet.exercise_id, WorkoutSet.weight_kg, WorkoutSet.reps)
         .join(Workout)
         .where(
             Workout.user_id == user_id,
@@ -91,17 +114,13 @@ def _best_lifts(
             WorkoutSet.reps >= 1,
             WorkoutSet.exercise_id.in_(exercises),
         )
-        .group_by(WorkoutSet.exercise_id, WorkoutSet.weight_kg, reps)
+        .group_by(WorkoutSet.exercise_id, WorkoutSet.weight_kg, WorkoutSet.reps)
     )
     best: dict[int, _Best] = {}
     for exercise_id, weight_kg, set_reps in sets:
-        added = float(weight_kg)
-        load = added + (body_weight_kg if exercises[exercise_id].slug in BODYWEIGHT_LIFTS else 0)
-        if load <= 0:
-            continue
-        max_kg = estimated_max(load, set_reps)
-        if exercise_id not in best or max_kg > best[exercise_id].max_kg:
-            best[exercise_id] = _Best(max_kg, added, set_reps)
+        placed = _set_share(exercises[exercise_id], float(weight_kg), set_reps, body_weight_kg, sex)
+        if placed is not None and (exercise_id not in best or placed.share > best[exercise_id].share):
+            best[exercise_id] = placed
     return best
 
 
@@ -120,14 +139,10 @@ def read_my_ranking(session: SessionDep, user: CurrentUser) -> MyRankingRead:
     body_weight_kg = _body_weight(session, user.id)
     sex = Sex(user.sex) if user.sex else None
     best: dict[int, _Best] = {}
-    # The share of gym-goers under each of those lifts, from 0 to 1.
-    shares: dict[int, float] = {}
     if body_weight_kg is not None:
-        best = _best_lifts(session, user.id, body_weight_kg, exercises)
-        shares = {
-            exercise_id: estimated_percentile(lift.max_kg, body_weight_kg, exercises[exercise_id].standard, sex)
-            for exercise_id, lift in best.items()
-        }
+        best = _best_lifts(session, user.id, body_weight_kg, sex, exercises)
+    # The share of gym-goers under each of those lifts, from 0 to 1.
+    shares = {exercise_id: lift.share for exercise_id, lift in best.items()}
 
     zones = []
     for zone in Zone:
