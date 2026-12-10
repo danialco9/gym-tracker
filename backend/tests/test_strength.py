@@ -119,17 +119,17 @@ def test_every_ranked_catalog_exercise_has_standards() -> None:
 
 
 def test_an_exercise_without_standards_borrows_them_from_a_similar_lift() -> None:
-    # The incline bench press reaches 1.7x body weight where the bench press reaches 2.0x.
-    incline = standard_for("incline-bench-press", MuscleGroup.CHEST, Equipment.BARBELL)
+    # The Smith incline press reaches 1.8x body weight where the bench press reaches 2.0x.
+    incline = standard_for("smith-incline-press", MuscleGroup.CHEST, Equipment.SMITH_MACHINE)
     assert incline is not None
     assert incline.lift == "bench-press"
-    assert incline.factor == pytest.approx(2.0 / 1.7)
-    assert estimated_percentile(75 * 1.7 / 2.0, 80, incline, Sex.MALE) == pytest.approx(0.50)
+    assert incline.factor == pytest.approx(2.0 / 1.8)
+    assert estimated_percentile(75 * 1.8 / 2.0, 80, incline, Sex.MALE) == pytest.approx(0.50)
 
-    hammer_curl = standard_for("hammer-curl", MuscleGroup.BICEPS, Equipment.DUMBBELL)
+    cross_body_curl = standard_for("cross-body-hammer-curl", MuscleGroup.BICEPS, Equipment.DUMBBELL)
     chin_up = standard_for("chin-up", MuscleGroup.BACK, Equipment.BODYWEIGHT)
-    assert hammer_curl is not None
-    assert hammer_curl.lift == "dumbbell-curl"
+    assert cross_body_curl is not None
+    assert cross_body_curl.lift == "dumbbell-curl"
     assert chin_up is not None
     assert chin_up.lift == "pull-up"
     assert standard_for("leg-press", MuscleGroup.QUADS, Equipment.MACHINE) == Standard("leg-press", 1.0)
