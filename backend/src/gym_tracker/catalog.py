@@ -702,7 +702,7 @@ CATALOG: tuple[CatalogExercise, ...] = (
     _entry("step-up", "Subidas al cajón con mancuernas", MuscleGroup.QUADS, Equipment.DUMBBELL, MuscleGroup.GLUTES),
     _entry(
         "safety-bar-squat",
-        "Sentadilla con barra de seguridad (SSB)",
+        "Sentadilla SSB (barra de seguridad)",
         MuscleGroup.QUADS,
         Equipment.BARBELL,
         MuscleGroup.GLUTES,
@@ -724,7 +724,7 @@ CATALOG: tuple[CatalogExercise, ...] = (
         MuscleGroup.ADDUCTORS,
         MuscleGroup.GLUTES,
     ),
-    _entry("reverse-nordic-curl", "Curl nórdico inverso", MuscleGroup.QUADS, Equipment.BODYWEIGHT),
+    _entry("reverse-nordic-curl", "Nórdico inverso", MuscleGroup.QUADS, Equipment.BODYWEIGHT),
     _entry(
         "power-clean",
         "Cargada de potencia",
