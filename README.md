@@ -73,7 +73,7 @@ remove it like any other app (long press on the icon).
   navigation follows each set, as long as your goal asks for, leaving the workout usable while it
   counts down, and it announces the next set of the exercise in hand. The draft is kept in
   `localStorage`, so a lost connection or a locked phone never loses a set.
-- **Visual exercise picker.** A catalog of 209 exercises with line drawings, search, muscle and
+- **Visual exercise picker.** A catalog of 229 exercises with line drawings, search, muscle and
   equipment filters and your recent exercises first; an info sheet animates the movement, and
   anything missing can be added as your own exercise. When a machine is taken mid-workout,
   *Cambiar* offers the closest exercises for the same muscle and swaps it in place, with the weight
@@ -339,7 +339,7 @@ A few decisions worth calling out:
 - [x] Installable PWA: standalone on the home screen, app shell precached, opens offline on the remembered session
 - [x] Offline workout saving: a queue on the phone that syncs when the connection returns, deduplicated by a client id
 - [x] Smarter recommendations: per-equipment load steps, reasons, weekly volume advice
-- [x] Visual exercise picker: 209 exercises with drawings, filters, info sheet and custom exercises
+- [x] Visual exercise picker: 229 exercises with drawings, filters, info sheet and custom exercises
 - [x] "Remember me" session that ends after a week of inactivity
 - [x] Training goal (lose fat, build muscle, build strength, recomposition) and today's plan per routine
 - [x] Focus mode and swipeable exercise cards for the live workout

@@ -114,11 +114,14 @@ MASTER_RATIOS: dict[str, float] = {
     "smith-incline-press": 1.8,
     "smith-decline-press": 2.2,
     "chest-dip": 2.2,
+    "dumbbell-squeeze-press": 0.6,
     # Back
     "barbell-row": 1.8,
     "pendlay-row": 1.6,
     "reverse-grip-barbell-row": 1.8,
     "meadows-row": 1.0,
+    "seal-row": 1.5,
+    "landmine-row": 1.8,
     "barbell-pullover": 0.8,
     "dumbbell-row": 1.0,
     "chest-supported-dumbbell-row": 0.8,
@@ -152,6 +155,7 @@ MASTER_RATIOS: dict[str, float] = {
     "cable-shrug": 2.0,
     "machine-shrug": 3.0,
     "smith-shrug": 2.75,
+    "kelso-shrug": 0.6,
     # Shoulders
     "overhead-press": 1.35,
     "push-press": 1.7,
@@ -175,6 +179,11 @@ MASTER_RATIOS: dict[str, float] = {
     "machine-lateral-raise": 0.8,
     "reverse-pec-deck": 1.0,
     "smith-shoulder-press": 1.4,
+    "seated-barbell-shoulder-press": 1.3,
+    "landmine-press": 1.0,
+    "incline-y-raise": 0.15,
+    "cable-y-raise": 0.15,
+    "lean-away-lateral-raise": 0.2,
     # Biceps
     "barbell-curl": 1.0,
     "drag-curl": 0.8,
@@ -213,6 +222,7 @@ MASTER_RATIOS: dict[str, float] = {
     "machine-dip": 2.2,
     "smith-close-grip-bench-press": 1.75,
     "triceps-dip": 2.2,
+    "katana-extension": 0.4,
     # Forearms
     "barbell-wrist-curl": 0.8,
     "reverse-wrist-curl": 0.5,
@@ -250,6 +260,9 @@ MASTER_RATIOS: dict[str, float] = {
     "smith-squat": 2.75,
     "smith-leg-press": 5.0,
     "smith-split-squat": 1.5,
+    "safety-bar-squat": 2.5,
+    "zercher-squat": 2.0,
+    "power-clean": 1.75,
     # Hamstrings
     "romanian-deadlift": 2.5,
     "stiff-leg-deadlift": 2.25,
@@ -286,8 +299,9 @@ MASTER_RATIOS: dict[str, float] = {
 BODYWEIGHT_LIFTS = frozenset({"pull-up", "chin-up", "neutral-grip-pull-up", "chest-dip", "triceps-dip"})
 
 # Catalog exercises with a load that says nothing about strength: assisted ones, where more weight
-# means less effort, and band or rollout work. Bodyweight exercises other than BODYWEIGHT_LIFTS
-# are left out too, as they have no scale and no equipment factor.
+# means less effort, band or rollout work, and carries, which go by distance rather than reps.
+# Bodyweight exercises other than BODYWEIGHT_LIFTS are left out too, as they have no scale and no
+# equipment factor.
 UNRANKED = frozenset(
     {
         "assisted-pull-up-machine",
@@ -295,6 +309,7 @@ UNRANKED = frozenset(
         "band-lateral-walk",
         "band-pull-apart",
         "barbell-rollout",
+        "farmers-walk",
         "glute-ham-raise",
     }
 )
