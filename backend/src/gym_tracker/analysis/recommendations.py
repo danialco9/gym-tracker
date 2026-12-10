@@ -115,6 +115,9 @@ SINGLE_JOINT_LIFTS: frozenset[str] = frozenset(
         "cable-upright-row",
         "glute-kickback-machine",
         "cable-pull-through",
+        "incline-y-raise",
+        "cable-y-raise",
+        "kelso-shrug",
     }
 )
 _LOWER_BODY: set[str] = {MuscleGroup.QUADS, MuscleGroup.GLUTES, MuscleGroup.HAMSTRINGS}
