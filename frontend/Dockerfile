@@ -4,7 +4,7 @@
 FROM node:24-alpine AS build
 RUN npm install --global pnpm@12.4.1
 WORKDIR /app
-COPY package.json pnpm-lock.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY . .
 # Vite inlines VITE_* variables at build time.
