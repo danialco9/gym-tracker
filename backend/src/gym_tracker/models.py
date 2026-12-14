@@ -51,6 +51,9 @@ class User(Base):
     # defaults: an Olympic bar and the usual plates.
     bar_kg: Mapped[Decimal | None] = mapped_column(Numeric(4, 2))
     plates_kg: Mapped[list[Decimal] | None] = mapped_column(ARRAY(Numeric(5, 2)))
+    # The last day the account used the app, to tell active accounts from abandoned ones. Only the
+    # day, never the time; null until the first visit since it is recorded.
+    last_seen_on: Mapped[date | None] = mapped_column(Date)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
