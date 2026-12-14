@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import type { Exercise, User } from '@/lib/types'
 import { mockApi } from '@/test/mock-api'
 import { renderRoute } from '@/test/render'
+import { chooseRest } from '@/test/rest'
 import { DRAFT_STORAGE_KEY, type WorkoutDraft } from './draft'
 
 const USER: User = {
@@ -80,6 +81,7 @@ describe('Swipeable exercise cards', () => {
 
     const squat = await screen.findByRole('region', { name: 'Ejercicio 1 de 2' })
     await user.click(within(squat).getByRole('button', { name: 'Hecho, serie 1' }))
+    await chooseRest(user, '1:30')
 
     expect(currentExercise()).toHaveAccessibleName('Ir a Press banca con barra')
   })

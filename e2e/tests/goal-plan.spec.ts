@@ -52,11 +52,15 @@ test("picks a goal, follows today's plan for a routine and starts a streak", asy
     await rest.getByRole('button', { name: 'Saltar descanso' }).click()
   }
 
-  // The routine's targets prefill the working sets; after the first one the rest bar counts down as
-  // long as the goal asks for.
+  // The routine's targets prefill the working sets; after the first one the app asks how long to rest,
+  // with the goal's rest marked.
   await expect(page.getByRole('textbox', { name: 'Peso (kg)', exact: true })).toHaveValue('60')
   await page.getByRole('button', { name: 'Hecho, serie 1' }).click()
-  await expect(rest.getByRole('timer')).toHaveText(/Descanso (2:00|1:59|1:58)$/)
+  const question = page.getByRole('dialog', { name: '¿Cuánto quieres descansar?' })
+  await expect(question.getByRole('button', { pressed: true })).toHaveText('2:00')
+  await question.getByRole('button', { name: '3:00 minutos' }).click()
+  await expect(question).toBeHidden()
+  await expect(rest.getByRole('timer')).toHaveText(/Descanso (3:00|2:5\d)$/)
   await rest.getByRole('button', { name: 'Saltar descanso' }).click()
   await expect(rest).toBeHidden()
 

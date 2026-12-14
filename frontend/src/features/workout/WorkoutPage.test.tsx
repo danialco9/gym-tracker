@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { Exercise, User } from '@/lib/types'
 import { mockApi } from '@/test/mock-api'
 import { renderRoute } from '@/test/render'
+import { chooseRest } from '@/test/rest'
 import { DRAFT_STORAGE_KEY, type WorkoutDraft } from './draft'
 
 const USER: User = {
@@ -73,6 +74,7 @@ describe('WorkoutPage', () => {
     await user.click(screen.getByRole('button', { name: 'Aumentar peso (kg)' }))
     await user.click(screen.getByRole('button', { name: /Añadir serie/ }))
     await user.click(screen.getByRole('button', { name: 'Hecho, serie 1' }))
+    await chooseRest(user, '1:30')
 
     expect(screen.getByRole('timer')).toHaveTextContent(/Descanso/)
 
@@ -195,6 +197,7 @@ describe('WorkoutPage', () => {
     await user.click(screen.getByRole('button', { name: 'Reps en reserva: anota cuántas te quedaban' }))
     await user.click(screen.getByRole('button', { name: 'Me quedaban 2 reps' }))
     await user.click(screen.getByRole('button', { name: 'Hecho, serie 1' }))
+    await chooseRest(user, '1:30')
 
     // Set 1 collapses to a summary line and set 2 takes over.
     expect(screen.getByRole('button', { name: 'Hecho, serie 2' })).toBeInTheDocument()
