@@ -45,6 +45,8 @@ const workoutDraftSchema = z.object({
   startedAt: z.iso.datetime({ offset: true }),
   notes: z.string(),
   exercises: z.array(draftExerciseSchema),
+  // The rest between sets chosen for this workout; none until it has been asked.
+  restSeconds: z.number().int().positive().optional(),
 })
 
 export type DraftSet = z.infer<typeof draftSetSchema>
@@ -98,6 +100,7 @@ export type DraftAction =
   | { type: 'restoreExercise'; entry: DraftExercise; index: number }
   | { type: 'restoreSet'; entryId: string; set: DraftSet; index: number }
   | { type: 'setNotes'; notes: string }
+  | { type: 'setRest'; seconds: number }
   | { type: 'discard' }
 
 const newId = randomId
@@ -376,6 +379,8 @@ export function draftReducer(draft: WorkoutDraft | null, action: DraftAction): W
       }))
     case 'setNotes':
       return { ...draft, notes: action.notes }
+    case 'setRest':
+      return { ...draft, restSeconds: action.seconds }
   }
 }
 

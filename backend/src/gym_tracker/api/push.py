@@ -59,7 +59,7 @@ def save_subscription(payload: PushSubscriptionIn, session: SessionDep, user: Cu
     """Remember this device. Subscribing again (new keys, or another account on the phone) updates it."""
     subscription = session.scalar(select(PushSubscription).where(PushSubscription.endpoint == payload.endpoint))
     if subscription is None:
-        subscription = PushSubscription(endpoint=payload.endpoint)
+        subscription = PushSubscription(endpoint=payload.endpoint, user_id=user.id)
         session.add(subscription)
     subscription.user_id = user.id
     subscription.p256dh = payload.keys.p256dh

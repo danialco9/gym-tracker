@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 export const DEFAULT_REST_SECONDS = 90
 /** After a warm-up set, whatever the goal's rest. */
@@ -9,6 +9,7 @@ export const READY_SECONDS = 5
 /** Countdown based on an absolute end time, so it stays accurate if the tab is throttled. */
 export function useRestTimer() {
   const [endsAt, setEndsAt] = useState<number | null>(null)
+  const startedAt = useRef<number | null>(null)
   const [remaining, setRemaining] = useState(0)
   // The whole rest including time added or taken off, so a ring can show the share left.
   const [duration, setDuration] = useState(0)
@@ -42,7 +43,8 @@ export function useRestTimer() {
   }, [ready])
 
   const start = useCallback((seconds: number = DEFAULT_REST_SECONDS) => {
-    setEndsAt(Date.now() + seconds * 1000)
+    startedAt.current = Date.now()
+    setEndsAt(startedAt.current + seconds * 1000)
     setDuration(seconds)
     setReady(false)
   }, [])
@@ -53,11 +55,39 @@ export function useRestTimer() {
     setDuration((current) => Math.max(0, current + seconds))
   }, [])
 
+  /**
+   * Makes the rest last ``seconds`` in all, counting what has already gone by. Choosing a longer one
+   * just after the time ran out goes on with the same rest; a shorter one leaves it over.
+   */
+  const setTotal = useCallback((seconds: number) => {
+    if (startedAt.current === null) {
+      return
+    }
+    const end = startedAt.current + seconds * 1000
+    const isOver = end <= Date.now()
+    setEndsAt((current) => (current === null && isOver ? null : end))
+    setDuration(seconds)
+    if (!isOver) {
+      setReady(false)
+    }
+  }, [])
+
   const stop = useCallback(() => {
+    startedAt.current = null
     setEndsAt(null)
     setRemaining(0)
     setReady(false)
   }, [])
 
-  return { remaining, duration, endsAt, isRunning: endsAt !== null, ready, start, addSeconds, stop }
+  return {
+    remaining,
+    duration,
+    endsAt,
+    isRunning: endsAt !== null,
+    ready,
+    start,
+    addSeconds,
+    setTotal,
+    stop,
+  }
 }

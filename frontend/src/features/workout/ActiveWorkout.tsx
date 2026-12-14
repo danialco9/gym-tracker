@@ -33,7 +33,9 @@ import { ExercisePicker } from './ExercisePicker'
 import { enqueueWorkout, isTransient } from './outbox'
 import { lastSessionQuery, useExercises, useSaveWorkout } from './queries'
 import { useRestNotification, useRestPushSetting } from './rest-push'
+import { loadLastRest, saveLastRest } from './rest-choice'
 import { RestBar } from './RestBar'
+import { RestTimeSheet } from './RestTimeSheet'
 import { SwapExerciseSheet } from './SwapExerciseSheet'
 import { DEFAULT_REST_SECONDS, WARMUP_REST_SECONDS, useRestTimer } from './useRestTimer'
 
@@ -57,8 +59,12 @@ export function ActiveWorkout({ draft, dispatch }: ActiveWorkoutProps) {
   const userId = currentUser?.id
   const gym = gymOf(currentUser)
   const goalPlan = useGoalPlans().data?.find((plan) => plan.goal === currentUser?.goal)
-  // The goal's shortest rest; "+30 s" is there for the heavy sets that need more.
-  const restSeconds = goalPlan?.rest_seconds.min ?? DEFAULT_REST_SECONDS
+  // Asked once per workout, after its first working set. Until then, the last workout's rest, or the
+  // goal's shortest one.
+  const [lastRest] = useState(loadLastRest)
+  const restSeconds = draft.restSeconds ?? lastRest ?? goalPlan?.rest_seconds.min ?? DEFAULT_REST_SECONDS
+  const [restSheetOpen, setRestSheetOpen] = useState(false)
+  const [afterWarmup, setAfterWarmup] = useState(false)
   const records = new Map(
     useProgressOverview().data?.personal_records.map((record) => [record.exercise_id, record.best_e1rm_kg]),
   )
@@ -101,14 +107,31 @@ export function ActiveWorkout({ draft, dispatch }: ActiveWorkoutProps) {
     const next = nextPendingSet(after, entryId)
     if (next !== null) {
       const entry = draft.exercises.find((candidate) => candidate.id === entryId)
-      const warmup = entry?.sets.find((set) => set.id === setId)?.isWarmup
+      const warmup = entry?.sets.find((set) => set.id === setId)?.isWarmup === true
       // A warm-up barely tires: a short breather is enough before the next set.
-      timer.start(warmup === true ? WARMUP_REST_SECONDS : restSeconds)
+      timer.start(warmup ? WARMUP_REST_SECONDS : restSeconds)
+      setAfterWarmup(warmup)
+      if (!warmup && draft.restSeconds === undefined) {
+        setRestSheetOpen(true)
+      }
       // After a superset's round, its first exercise (or whatever follows) is ready during the rest.
       if (entry?.superset !== undefined && next.entry.id !== entryId) {
         showEntry(next.entry.id)
       }
     }
+  }
+
+  const chooseRest = (seconds: number) => {
+    setRestSheetOpen(false)
+    dispatch({ type: 'setRest', seconds })
+    saveLastRest(seconds)
+    timer.setTotal(seconds)
+  }
+
+  // Closing the question accepts the time it had marked, so it does not come back after every set.
+  const keepRest = () => {
+    setRestSheetOpen(false)
+    dispatch({ type: 'setRest', seconds: restSeconds })
   }
 
   // Finishing an exercise slides the next one in with its first set already open. In a superset the
@@ -253,7 +276,7 @@ export function ActiveWorkout({ draft, dispatch }: ActiveWorkoutProps) {
   return (
     // A logging flow reads better in one narrow column, whatever the screen. The rest bar must
     // not cover the last buttons, so the column grows by its height while it shows.
-    <div className={showRest ? 'mx-auto max-w-2xl space-y-4 pb-28' : 'mx-auto max-w-2xl space-y-4'}>
+    <div className={showRest ? 'mx-auto max-w-2xl space-y-4 pb-40' : 'mx-auto max-w-2xl space-y-4'}>
       {/* The session bar follows the scroll: the count of completed sets stays in sight. */}
       <header
         data-sticky-header
@@ -386,6 +409,8 @@ export function ActiveWorkout({ draft, dispatch }: ActiveWorkoutProps) {
         onSelect={(exercise) => swapping && void swapExercise(swapping.entryId, exercise)}
       />
 
+      <RestTimeSheet open={restSheetOpen} selected={restSeconds} onSelect={chooseRest} onClose={keepRest} />
+
       {showRest && (
         <RestBar
           remaining={timer.remaining}
@@ -400,6 +425,8 @@ export function ActiveWorkout({ draft, dispatch }: ActiveWorkoutProps) {
           }}
           onAdjust={timer.addSeconds}
           onSkip={timer.stop}
+          chosenSeconds={afterWarmup ? null : restSeconds}
+          onChangeRest={() => setRestSheetOpen(true)}
           notification={restPush.status}
           onEnableNotification={() => {
             restPush.enable().catch(() => toast.error('No se pudieron activar los avisos. Prueba otra vez.'))

@@ -4,6 +4,7 @@ import { Toaster } from '@/components/ui/sonner'
 import type { Exercise, User } from '@/lib/types'
 import { mockApi } from '@/test/mock-api'
 import { renderRoute } from '@/test/render'
+import { chooseRest } from '@/test/rest'
 import { DRAFT_STORAGE_KEY, type WorkoutDraft } from './draft'
 
 const USER: User = {
@@ -137,6 +138,7 @@ describe('Rest between sets', () => {
     const { user } = startWith(USER)
 
     await user.click((await screen.findAllByRole('button', { name: 'Hecho, serie 1' }))[0])
+    await chooseRest(user, '1:30')
 
     // No modal on top: the next set can be logged while the rest runs.
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -155,10 +157,11 @@ describe('Rest between sets', () => {
     expect(screen.queryByRole('region', { name: 'Descanso' })).not.toBeInTheDocument()
   })
 
-  it("lasts the goal's rest and announces the next exercise", async () => {
+  it('lasts the time chosen and announces the next exercise', async () => {
     const { user } = startWith({ ...USER, goal: 'build_muscle' })
 
     await user.click((await screen.findAllByRole('button', { name: 'Hecho, serie 1' }))[0])
+    await chooseRest(user, '2:00')
     await user.click(screen.getByRole('button', { name: 'Saltar descanso' }))
     await user.click(screen.getByRole('button', { name: 'Hecho, serie 2' }))
 
@@ -171,6 +174,7 @@ describe('Rest between sets', () => {
     const { user } = startWith(USER)
 
     await user.click((await screen.findAllByRole('button', { name: 'Hecho, serie 1' }))[0])
+    await chooseRest(user, '1:30')
     await user.click(screen.getByRole('button', { name: 'Saltar descanso' }))
     await user.click(screen.getByRole('button', { name: 'Hecho, serie 2' }))
     await user.click(screen.getByRole('button', { name: 'Saltar descanso' }))
@@ -264,6 +268,7 @@ describe('Saving a workout', () => {
     const { user } = renderRoute('/entrenar')
 
     await user.click((await screen.findAllByRole('button', { name: 'Hecho, serie 1' }))[0])
+    await chooseRest(user, '1:30')
     await user.click(screen.getByRole('button', { name: 'Terminar y guardar' }))
 
     expect(await screen.findByText('¡Primer 100 kg en Sentadilla con barra!')).toBeInTheDocument()

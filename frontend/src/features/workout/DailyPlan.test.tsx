@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import type { ProgressOverview, Routine, User } from '@/lib/types'
 import { mockApi } from '@/test/mock-api'
 import { renderRoute } from '@/test/render'
+import { chooseRest } from '@/test/rest'
 
 const USER: User = {
   id: 1,
@@ -328,6 +329,7 @@ describe("Today's plan", () => {
 
     // The curl closes the round: now the rest, with the squat next.
     await user.click(curlDone)
+    await chooseRest(user, '2:00')
     expect(screen.getByRole('timer')).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Descanso' })).toHaveTextContent(
       'Sentadilla con barra · serie 2',
