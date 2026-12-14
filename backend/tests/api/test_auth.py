@@ -234,6 +234,46 @@ def test_a_remembered_session_ends_after_a_week_unused(client: TestClient, user:
     assert client.get("/api/auth/me").status_code == 401
 
 
+def test_using_the_app_records_the_day(client: TestClient, session: Session, user: User, settings: Settings) -> None:
+    assert user.last_seen_on is None
+    # Days after signing in: what counts is using the app, not logging in.
+    _sign_in_with(client, user, settings, remember=True, age=timedelta(days=3))
+
+    for today in (date(2026, 12, 14), date(2026, 12, 15)):
+        _on(client, today)
+        response = client.get("/api/auth/me")
+        # Undoes whatever the request left uncommitted, as closing its session does in production.
+        session.rollback()
+
+        assert user.last_seen_on == today
+        assert "last_seen_on" not in response.json()
+
+
+def test_the_day_is_written_only_once(
+    client: TestClient, session: Session, user: User, settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _sign_in_with(client, user, settings, remember=True, age=timedelta(0))
+    _on(client, date(2026, 12, 14))
+    client.get("/api/auth/me")
+    commits = []
+    monkeypatch.setattr(session, "commit", lambda: commits.append(True))
+
+    assert client.get("/api/auth/me").status_code == 200
+    assert commits == []
+
+    _on(client, date(2026, 12, 15))
+    client.get("/api/auth/me")
+    assert commits == [True]
+
+
+def test_a_rejected_request_records_nothing(client: TestClient, session: Session, user: User) -> None:
+    client.cookies.set("access_token", "not-a-valid-token")
+
+    assert client.get("/api/auth/me").status_code == 401
+    session.refresh(user)
+    assert user.last_seen_on is None
+
+
 def test_deleting_the_account_clears_the_cookie_even_when_it_was_due_for_renewal(
     client: TestClient, user: User, settings: Settings
 ) -> None:
