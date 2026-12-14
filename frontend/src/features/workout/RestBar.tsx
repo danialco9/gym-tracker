@@ -1,4 +1,4 @@
-import { BellIcon, BellRingIcon, SmartphoneIcon, XIcon } from 'lucide-react'
+import { BellIcon, BellRingIcon, SmartphoneIcon, TimerIcon, XIcon } from 'lucide-react'
 import { useState } from 'react'
 import { InstallGuideSheet } from '@/components/InstallGuideSheet'
 import { Button } from '@/components/ui/button'
@@ -26,6 +26,9 @@ interface RestBarProps {
   next: NextSet
   onAdjust: (seconds: number) => void
   onSkip: () => void
+  /** The rest chosen for the workout, to change it; null after a warm-up, which has its own. */
+  chosenSeconds: number | null
+  onChangeRest: () => void
   /** Whether this phone is told when the rest is over, even locked. */
   notification: RestPushStatus
   onEnableNotification: () => void
@@ -44,6 +47,8 @@ export function RestBar({
   next,
   onAdjust,
   onSkip,
+  chosenSeconds,
+  onChangeRest,
   notification,
   onEnableNotification,
   installable,
@@ -135,6 +140,16 @@ export function RestBar({
               </p>
             )}
           </div>
+        )}
+        {!ready && chosenSeconds !== null && (
+          <Button
+            variant="ghost"
+            className="text-muted-foreground h-9 w-full text-sm tabular-nums"
+            onClick={onChangeRest}
+          >
+            <TimerIcon />
+            Entre series: {formatSeconds(chosenSeconds)} · Cambiar
+          </Button>
         )}
         {/* An iPhone gives a web page no notifications until it is installed: say how. */}
         {!ready && notification === 'unsupported' && installable && (

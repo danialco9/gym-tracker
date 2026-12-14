@@ -34,4 +34,28 @@ describe('useRestTimer', () => {
     expect(result.current.isRunning).toBe(false)
     expect(result.current.ready).toBe(false)
   })
+
+  it('counts the time already rested when the total changes', () => {
+    const { result } = renderHook(() => useRestTimer())
+
+    act(() => result.current.start(90))
+    act(() => vi.advanceTimersByTime(20_000))
+    act(() => result.current.setTotal(120))
+
+    expect(result.current.remaining).toBe(100)
+    expect(result.current.duration).toBe(120)
+  })
+
+  it('goes on with the same rest when a longer one is chosen after it ran out', () => {
+    const { result } = renderHook(() => useRestTimer())
+
+    act(() => result.current.start(60))
+    act(() => vi.advanceTimersByTime(70_000))
+    act(() => result.current.setTotal(60))
+    expect(result.current.isRunning).toBe(false)
+
+    act(() => result.current.setTotal(180))
+    expect(result.current.isRunning).toBe(true)
+    expect(result.current.remaining).toBe(110)
+  })
 })
