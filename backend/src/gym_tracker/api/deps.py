@@ -44,6 +44,7 @@ def set_session_cookie(response: Response, user_id: int, settings: Settings, *, 
 def get_current_user(
     session: SessionDep,
     settings: SettingsDep,
+    today: TodayDep,
     response: Response,
     access_token: Annotated[str | None, Cookie()] = None,
 ) -> User:
@@ -56,6 +57,11 @@ def get_current_user(
         raise unauthorized
     if needs_renewal(token, settings):
         set_session_cookie(response, user.id, settings, remember=True)
+    if user.last_seen_on != today:
+        # Here and not at login: a remembered session goes weeks without one. Committed on its own,
+        # since most requests only read, and at most once a day, so the rest stay free of writes.
+        user.last_seen_on = today
+        session.commit()
     return user
 
 

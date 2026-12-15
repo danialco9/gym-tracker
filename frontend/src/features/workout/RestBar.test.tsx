@@ -18,6 +18,8 @@ function renderScreen(
       next={{ exerciseName: 'Press banca con barra', number: 2, isWarmup: false, reps: 8, weightKg: 80 }}
       onAdjust={vi.fn()}
       onSkip={vi.fn()}
+      chosenSeconds={90}
+      onChangeRest={vi.fn()}
       notification={notification}
       onEnableNotification={onEnableNotification}
       installable={installable}
